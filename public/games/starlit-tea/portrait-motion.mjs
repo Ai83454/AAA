@@ -18,63 +18,48 @@ export function pose(rig,t,start,reactAt,mood,blinkAt){
  const smile=mood==='warm'?env*.13:0;
  return{breath,sway,secondary,blink:Math.max(blink,smile),nod,tilt};
 }
-const vertex=`attribute vec2 a; varying vec2 uv;
-void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
-const fragment=`precision mediump float;
-varying vec2 uv;
-uniform sampler2D art;
-uniform vec2 size, canvasSize, neck;
-uniform vec4 eye1,eye2;
-uniform vec2 eyeHeight;
-uniform float hip,breath,sway,secondary,blink,nod,tilt;
-vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
-float bell(float x,float c,float radius){float d=(x-c)/radius;return exp(-d*d);}
-vec2 blinkEye(vec2 p,vec4 eye,float h){
- vec2 q=rot(p-eye.xy,-eye.z);
- float rx=eye.w, margin=h+9.;
- if(abs(q.x)>rx+4. || abs(q.y)>margin)return p;
- float k=blink*(1.-smoothstep(rx*.52,rx+4.,abs(q.x)));
- float upper=-h+k*(2.*h-1.0),lower=h-k*.4;
- float sy=q.y;
- if(q.y<upper)sy=mix(-margin,-h,clamp((q.y+margin)/(upper+margin),0.,1.));
- else if(q.y<=lower)sy=mix(-h,h,clamp((q.y-upper)/max(.35,lower-upper),0.,1.));
- else sy=mix(h,margin,clamp((q.y-lower)/(margin-lower),0.,1.));
- return eye.xy+rot(vec2(q.x,sy),eye.z);
+const bell=(x,c,r)=>Math.exp(-(((x-c)/r)**2));
+function eyePatch(img,eye){
+ const [x,y,angle,rx,h]=eye,mx=Math.ceil(rx+5),my=Math.ceil(h+10);
+ const src=document.createElement('canvas'),dst=document.createElement('canvas');src.width=dst.width=mx*2;src.height=dst.height=my*2;
+ const cx=src.getContext('2d');cx.translate(mx,my);cx.rotate(-angle);cx.drawImage(img,-x,-y);
+ return{src,dst,c:dst.getContext('2d'),x,y,angle,rx,h,mx,my};
 }
-void main(){
- vec2 p=vec2(uv.x,1.-uv.y)*canvasSize-vec2(12.,8.);
- // Lower body stays anchored at the counter. Deformation increases through
- // the chest/shoulders into a small, delayed neck and head motion.
- float upper=1.-smoothstep(hip-160.,hip+50.,p.y);
- float chest=bell(p.y,neck.y+120.,112.);
- float center=neck.x;
- float head=1.-smoothstep(neck.y-18.,neck.y+54.,p.y);
- float sides=smoothstep(48.,size.x*.43,abs(p.x-center));
- float cloth=bell(p.y,neck.y+170.,145.)*sides;
- p.x-=sway*2.2*upper + (p.x-center)*(.016*breath*chest) + secondary*1.65*cloth;
- p.y+=breath*(3.8*upper+1.3*chest) + secondary*.75*cloth;
- // Small neck-centered rotation rather than sliding the entire portrait.
- vec2 rel=p-neck;
- p=mix(p,neck+rot(rel,-(sway*.009+tilt)),head);
- p.y-=nod*head;
- // A local eyelid compression along each eye's natural slant; the face
- // and artwork never swap to an unrelated generated expression.
- p=blinkEye(p,eye1,eyeHeight.x);
- p=blinkEye(p,eye2,eyeHeight.y);
- vec2 tc=p/size;
- if(tc.x<0.||tc.x>1.||tc.y<0.||tc.y>1.){gl_FragColor=vec4(0.);return;}
- gl_FragColor=texture2D(art,tc);
-}`;
-function shader(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+function paintEye(base,e,blink){
+ const {src,dst,c,x,y,angle,rx,h,mx,my}=e;const w=src.width,H=src.height;c.clearRect(0,0,w,H);
+ // Each narrow column compresses the painted eyelid toward the lower lash
+ // line. The corners remain anchored, avoiding a rectangular face swap.
+ for(let sx=0;sx<w;sx+=2){const sw=Math.min(2,w-sx),xx=sx+sw/2-mx;
+  const k=blink*(1-smooth((Math.abs(xx)-rx*.52)/(rx+4-rx*.52)));
+  const up=my-h+k*(2*h-1),low=my+h-k*.4;
+  c.drawImage(src,sx,0,sw,my-h,sx,0,sw,up);
+  c.drawImage(src,sx,my-h,sw,2*h,sx,up,sw,Math.max(.5,low-up));
+  c.drawImage(src,sx,my+h,sw,H-my-h,sx,low,sw,H-low);
+ }
+ base.save();base.translate(x,y);base.rotate(angle);base.beginPath();base.ellipse(0,0,rx+4,my-1,0,0,TAU);base.clip();base.drawImage(dst,-mx,-my);base.restore();
+}
 function renderer(canvas){
- const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:false});if(!gl)throw Error('WebGL unavailable');
- const p=gl.createProgram(),vs=shader(gl,gl.VERTEX_SHADER,vertex),fs=shader(gl,gl.FRAGMENT_SHADER,fragment);gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);gl.deleteShader(vs);gl.deleteShader(fs);
- const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
- const loc=Object.fromEntries(['art','size','canvasSize','neck','eye1','eye2','eyeHeight','hip','breath','sway','secondary','blink','nod','tilt'].map(k=>[k,gl.getUniformLocation(p,k)]));gl.uniform1i(loc.art,0);
+ const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)throw Error('Canvas unavailable');
+ const surface=document.createElement('canvas'),base=surface.getContext('2d');let img,rig,eyes,w,h;
+ const rowStep=5;
+ function position(y,v){
+  const upper=1-smooth((y-(rig.hip-160))/210),chest=bell(y,rig.neck[1]+120,112),head=1-smooth((y-(rig.neck[1]-18))/72);
+  const cloth=bell(y,rig.neck[1]+170,145),angle=v.sway*.009+v.tilt;
+  return {x:v.sway*2.2*upper+(rig.neck[1]-y)*angle*head+v.secondary*1.45*cloth,
+   y:y-v.breath*(4.6*upper+1.7*chest)+v.nod*head-v.secondary*.75*cloth,
+   scale:1+.018*v.breath*chest+.004*v.secondary*cloth,shear:angle*head};
+ }
  return{
-  texture(img,rig){canvas.width=img.naturalWidth+24;canvas.height=img.naturalHeight+16;gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.uniform2f(loc.size,img.naturalWidth,img.naturalHeight);gl.uniform2f(loc.canvasSize,canvas.width,canvas.height);gl.uniform2fv(loc.neck,rig.neck);gl.uniform4fv(loc.eye1,rig.eyes[0].slice(0,4));gl.uniform4fv(loc.eye2,rig.eyes[1].slice(0,4));gl.uniform2f(loc.eyeHeight,rig.eyes[0][4],rig.eyes[1][4]);gl.uniform1f(loc.hip,rig.hip);},
-  draw(v){for(const k of ['breath','sway','secondary','blink','nod','tilt'])gl.uniform1f(loc[k],v[k]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+  texture(a,r){img=a;rig=r;w=a.naturalWidth;h=a.naturalHeight;canvas.width=w+24;canvas.height=h+16;surface.width=w;surface.height=h;eyes=r.eyes.map(e=>eyePatch(a,e));},
+  draw(v){if(!img)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+   let source=img;
+   if(v.blink>.002){base.clearRect(0,0,w,h);base.drawImage(img,0,0);eyes.forEach(e=>paintEye(base,e,v.blink));source=surface;}
+   for(let y=0;y<h;y+=rowStep){const sy=Math.min(rowStep,h-y),p=position(y,v),q=position(y+sy,v),dy=(q.y-p.y)/sy;
+    ctx.setTransform(p.scale,p.shear,0,dy,12+p.x+(1-p.scale)*rig.neck[0],8+p.y-y*dy-p.shear*rig.neck[0]);
+    ctx.drawImage(source,0,y,w,sy,0,y,w,sy+.16);
+   }
+   ctx.setTransform(1,0,0,1,0,0);
+  }
  };
 }
 export function createPortraitMotion(img,canvas,wrap,button){
@@ -90,7 +75,7 @@ export function createPortraitMotion(img,canvas,wrap,button){
   if(active&&ready&&render){wrap.dataset.motion='live';canvas.hidden=false;img.classList.add('is-rendered');if(!frame)frame=requestAnimationFrame(tick)}else fallback();}
  function tick(t){frame=0;if(!enabled||!active||!render||document.hidden)return;if(t-last>=30){
   if(t>blinkAt+350){blinkAt=t+(rig.blink*1000+Math.random()*1000); }
-  const v=pose(rig,t,start,reactAt,mood,blinkAt);canvas.dataset.blink=String(Math.round(v.blink*100));render.draw(v);last=t;
+  const v=pose(rig,t,start,reactAt,mood,blinkAt);canvas.dataset.blink=String(Math.round(v.blink*100));canvas.dataset.breath=String(Math.round(v.breath*100));render.draw(v);last=t;
  }
  frame=requestAnimationFrame(tick);}
  function loadAsset(k){if(!images.has(k)){const a=new Image();a.src='./'+k+'.webp';images.set(k,a)}return images.get(k)}
@@ -106,7 +91,7 @@ export function createPortraitMotion(img,canvas,wrap,button){
  function react(good){reactAt=now();mood=good?'warm':'thoughtful';blinkAt=Math.min(blinkAt,reactAt+450);wrap.classList.remove('reaction-warm','reaction-thoughtful');void wrap.offsetWidth;wrap.classList.add(good?'reaction-warm':'reaction-thoughtful');}
  button.addEventListener('click',()=>{enabled=!enabled;preference=enabled?'on':'off';try{localStorage.setItem('starlit-motion',preference)}catch{}mode()});
  reduced.addEventListener?.('change',e=>{if(preference===null){enabled=!e.matches;mode()}});
- document.addEventListener('visibilitychange',mode);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();active=false;render=null;fallback()});
- canvas.addEventListener('webglcontextrestored',()=>{if(id)setCharacter(id,img.alt.replace('的原創角色立繪',''))});
+ document.addEventListener('visibilitychange',mode);canvas.addEventListener('contextlost',e=>{e.preventDefault();stop();active=false;render=null;fallback()});
+ canvas.addEventListener('contextrestored',()=>{if(id)setCharacter(id,img.alt.replace('的原創角色立繪',''))});
  label();return{setCharacter,react};
 }

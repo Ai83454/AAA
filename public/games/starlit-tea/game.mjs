@@ -1,5 +1,5 @@
 import {traits,ingredients,guests,chapters,orders,evaluate,sum,ruleLabel,combinations,tier} from './engine.mjs?v=1';
-import {createPortraitMotion} from './portrait-motion.mjs?v=2';
+import {createPortraitMotion} from './portrait-motion.mjs?v=2.1';
 const $=id=>document.getElementById(id),get=id=>ingredients.find(i=>i.id===id);
 const portraitMotion=typeof window.matchMedia==='function'?createPortraitMotion($('portrait'),$('portraitCanvas'),document.querySelector('.portrait-wrap'),$('motion')):null;
 let index=0,selected=[],scores=[],assisted=false,phase='mix',result=null,best=0,visits=[0,0,0],timer=0;

@@ -3,7 +3,8 @@ const $=s=>document.querySelector(s);
 const games=[
 {id:"leaf",name:"風葉小徑",category:"動作",icon:"🍃",desc:"左右移動小籃子，接住飄落的葉子。",instructions:"滑鼠或觸控左右移動，也可使用方向鍵。30秒內接住最多葉子。",run:leaf},
 {id:"memory",name:"森林記憶",category:"解謎",icon:"🌷",desc:"翻開藏著森林圖案的卡片，找出配對。",instructions:"一次翻兩張卡牌；找出所有相同圖案，越少次越好。",run:memory},
-{id:"stars",name:"星光捕手",category:"休閒",icon:"✦",desc:"追逐夜空中跳動的星星，挑戰速度。",instructions:"20秒內盡可能點擊出現的星星。",run:stars}];
+{id:"stars",name:"星光捕手",category:"休閒",icon:"✦",desc:"追逐夜空中跳動的星星，挑戰速度。",instructions:"20秒內盡可能點擊出現的星星。",run:stars},
+{id:"prism",name:"光之折射",category:"解謎",icon:"◇",desc:"旋轉鏡片、引導光束，點亮六道星核。",instructions:"點擊鏡片改變光線方向。",url:"/games/light-weaver/"}];
 function read(k,f){try{return JSON.parse(localStorage.getItem("mistarcade."+k))??f}catch{return f}}
 function save(k,v){try{localStorage.setItem("mistarcade."+k,JSON.stringify(v))}catch{}}
 let favorites=new Set(read("favorites",[])), plays=read("plays",{}),category="全部",query="",cleanup=()=>{};
@@ -12,7 +13,7 @@ for(const g of list){const el=document.createElement("article");el.className="ga
 const cover=el.querySelector(".cover");cover.onclick=()=>open(g);cover.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open(g)}};el.querySelector(".play").onclick=()=>open(g);el.querySelector(".favorite").onclick=()=>{favorites.has(g.id)?favorites.delete(g.id):favorites.add(g.id);save("favorites",[...favorites]);render()};$("#games").append(el)}}
 function filters(){const cats=["全部","動作","解謎","休閒","收藏"];$("#filters").innerHTML="";for(const c of cats){let b=document.createElement("button");b.textContent=c;b.classList.toggle("active",c===category);b.setAttribute("aria-pressed",String(c===category));b.onclick=()=>{category=c;filters();render()};$("#filters").append(b)}}
 $("#search").addEventListener("input",e=>{query=e.target.value.trim();render()});$("#favorite-nav").onclick=()=>{category="收藏";filters();render();$("#library").scrollIntoView()};$("#random").onclick=()=>open(games[Math.floor(Math.random()*games.length)]);const dialog=$("#game-dialog");$("#close-game").onclick=()=>dialog.close();dialog.addEventListener("close",()=>{cleanup();cleanup=()=>{};$("#game-root").replaceChildren()});
-function open(g){cleanup();$("#game-title").textContent=g.name;$("#game-desc").textContent=g.instructions;plays[g.id]=(plays[g.id]||0)+1;save("plays",plays);render();dialog.showModal();cleanup=g.run($("#game-root"))}
+function open(g){cleanup();$("#game-title").textContent=g.name;$("#game-desc").textContent=g.instructions;plays[g.id]=(plays[g.id]||0)+1;save("plays",plays);render();if(g.url){window.location.assign(g.url);return}dialog.showModal();cleanup=g.run($("#game-root"))}
 function layout(root){root.innerHTML='<div class="hud"><span id="status"></span><button id="restart">重新開始</button></div><div class="arena"></div><p class="result" aria-live="polite"></p>';return {status:root.querySelector("#status"),arena:root.querySelector(".arena"),result:root.querySelector(".result"),restart:root.querySelector("#restart")}}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function memory(root){const {status,arena,result,restart}=layout(root);arena.classList.add("gridgame");let timer;

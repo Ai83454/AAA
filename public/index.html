@@ -1,17 +1,34 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#151a29"><title>MistArcade 迷霧樂園</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121122"><title>MistArcade 迷霧樂園｜免費網頁遊戲</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/catalog.js"></script><script defer src="/app.js"></script>
+</head>
 <body>
-<header><a class="brand" href="#">✦ Mist<span>Arcade</span></a><nav><a href="#library">探索遊戲</a><button id="favorite-nav">♡ 我的收藏</button></nav></header>
-<main>
-<section class="hero">
-<div class="hero-content"><p class="eyebrow">MIST ARCADE</p><h1>今天，想玩什麼？</h1><p>打開遊戲，即刻出發。用一點遊戲時間，替日常充電。</p><button class="primary" id="random">隨機玩一款 <span>↗</span></button></div>
-<div class="hero-art" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="planet"><span>✦</span></div><span class="star s1">✧</span><span class="star s2">✦</span><span class="star s3">✧</span></div>
+<a class="skip" href="#library">跳到遊戲列表</a>
+<div class="shell">
+<aside class="sidebar" aria-label="遊戲導覽">
+<a class="brand" href="/" aria-label="迷霧樂園首頁"><span class="brand-icon">✳</span><span>Mist<span class="brand-accent">Arcade</span><small>迷霧樂園</small></span></a>
+<nav class="sidebar-nav"><div class="nav-group"><h2>探索</h2><button data-view="全部" class="nav-item active">▦ <span>遊戲大廳</span><b id="total">0</b></button><button data-view="最新" class="nav-item">✧ <span>最近更新</span></button><button data-view="收藏" class="nav-item">♡ <span>我的收藏</span><b id="fav-count">0</b></button><button data-view="最近" class="nav-item">◷ <span>最近遊玩</span></button></div>
+<div class="nav-group"><h2>遊戲分類</h2><div id="categories"></div></div></nav>
+<section class="music-panel"><div class="music-heading"><span class="music-icon">♫</span><div><strong>背景音樂</strong><small id="music-name">選擇本機音檔</small></div></div><div class="music-actions"><button id="music-toggle" aria-pressed="false">▶ 選擇音樂</button><input type="file" id="music-file" accept="audio/*" hidden></div><label class="volume-label">音量 <input type="range" id="volume" min="0" max="100" value="35" aria-label="背景音樂音量"></label><audio id="music" loop preload="none"></audio></section>
+<div class="sidebar-foot">不需下載，即開即玩</div>
+</aside>
+<main class="main">
+<header class="top"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜尋遊戲名稱或玩法…" aria-label="搜尋遊戲"></label><button class="random" id="random"><span aria-hidden="true">↻</span> 隨機遊玩</button><button class="mobile-fav" id="mobile-music" aria-label="本機配樂" aria-pressed="false">♫</button><button class="mobile-fav" id="favorite-nav" aria-label="我的收藏">♡</button></header>
+<section id="discovery">
+<div class="intro"><div><h1>遊戲大廳</h1><p>找到今天想玩的遊戲。</p></div><span class="game-count" id="available"></span></div>
+<div class="spotlight">
+<section class="feature" aria-label="精選遊戲"><div class="feature-image" id="feature-image"><div class="feature-overlay"><div class="feature-text"><span class="feature-category" id="feature-category"></span><h2 id="feature-title"></h2><p id="feature-desc"></p><button class="start" id="feature-play">▶　開始遊玩</button></div></div></div><div class="feature-selector" id="feature-selector" aria-label="選擇精選遊戲"></div></section>
+<section class="rank"><div class="rank-title"><div><h2>遊玩排行</h2><p>此裝置的遊玩次數</p></div><span aria-hidden="true" class="rank-symbol">↗</span></div><div id="rank-list"></div><button id="rank-all" class="wide-btn">查看全部遊戲　→</button></section>
+</div>
+<section id="updates" class="updates"><div class="section-heading"><h2>最新更新</h2><button id="view-updates" class="text-btn">查看全部 →</button></div><div id="update-list" class="update-list"></div></section>
 </section>
-<section id="library"><div class="section-head"><div><h2>探索遊戲</h2><p id="count" class="muted"></p></div><label class="search">⌕ <input id="search" type="search" placeholder="搜尋遊戲" aria-label="搜尋遊戲"></label></div>
-<div class="filters" id="filters" aria-label="遊戲分類"></div>
-<div class="games" id="games"></div><p id="empty" hidden>暫時沒有符合的遊戲。</p></section>
+<section id="library" class="library"><div class="section-heading library-head"><div><h2 id="list-title">全部遊戲</h2><p id="count" class="muted" aria-live="polite"></p></div><label class="sort">排序 <select id="sort" aria-label="遊戲排序"><option value="new">最新更新</option><option value="played">本機遊玩次數</option><option value="name">遊戲名稱</option></select></label></div><div id="filters" class="filters" aria-label="遊戲類型"></div><div id="games" class="games"></div><div id="empty" class="empty" hidden><strong>沒有符合的遊戲</strong><p>試試不同關鍵字或分類。</p><button id="reset-filter" class="wide-btn">清除篩選</button></div><button id="more" class="wide-btn more" hidden>載入更多遊戲</button></section>
+<footer>MistArcade 迷霧樂園　·　原創網頁遊戲　·　收藏和遊玩紀錄儲存在本機</footer>
 </main>
-<footer>MistArcade · 原創網頁遊戲</footer>
-<dialog id="game-dialog"><div class="dialog-head"><div><h2 id="game-title"></h2><p id="game-desc"></p></div><button class="close" id="close-game" aria-label="關閉遊戲">×</button></div><div id="game-root"></div></dialog>
+</div>
+<dialog id="game-dialog" aria-labelledby="game-title"><div class="dialog-head"><div><h2 id="game-title"></h2><p id="game-desc"></p></div><button class="close" id="close-game" aria-label="關閉遊戲">×</button></div><div id="game-root"></div></dialog>
 </body></html>

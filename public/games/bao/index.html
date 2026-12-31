@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-Hant"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>包子別裝蒜！｜Dear Little Fun</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#271911;color:#fff4cd;font-family:system-ui,"Microsoft JhengHei",sans-serif;display:grid;place-items:center;height:100dvh;overflow:hidden}
+main{position:relative;width:min(100vw,177.77dvh);aspect-ratio:16/9;container-type:inline-size;background:#ffe3a1;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+nav,footer,#menu,#sound{position:absolute;display:flex;align-items:center;gap:.65cqw}
+nav{right:2%;top:3%}
+button,a,label{font:900 1.65cqw system-ui;color:#fff5ce;background:#51301e;border:.21cqw solid #381c14;box-shadow:inset 0 .16cqw #ffffff46,0 .28cqw #2f140e;border-radius:2em;padding:.55em .95em;text-decoration:none;cursor:pointer;touch-action:none}
+button:active,.down{translate:0 .25cqw;box-shadow:none;filter:brightness(1.3)}
+button:hover,a:hover,label:hover{filter:brightness(1.15)}
+#menu{bottom:4%;width:100%;justify-content:center}
+.red{background:linear-gradient(#ff6141,#be251f);text-shadow:0 .13em #8c2719;border-color:#631e12}
+#start{font-size:2.55cqw;min-width:21cqw;padding:.32em 1.35em;outline:.2cqw solid #ffe5a0;outline-offset:-.5cqw}
+footer{bottom:3%;left:2%;right:2%}footer button{font-size:2.2cqw;min-width:7cqw;padding:.43em .8em}#bun{margin-left:auto;background:#11665e}#hit{min-width:12cqw}
+#sound{right:2%;top:14%;background:#fff2cb;color:#452311;border:.3cqw solid;border-radius:1.3cqw;padding:1.5cqw;font:bold 1.65cqw system-ui;flex-direction:column;z-index:2}
+input{width:19cqw}#track{max-width:29cqw;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+aside{display:none}@media(orientation:portrait){aside{display:block;position:absolute;top:calc(50% + 31vw);font-size:14px}}
+</style>
+<main><canvas width="1440" height="810" aria-label="包子別裝蒜，功夫貓對戰點心軍團"></canvas>
+<nav><a href="/">回大廳</a><button id="song">♫ 選歌</button><button id="mute">音效 開</button><button id="pause" hidden>暫停</button></nav>
+<div id="sound" hidden><span id="track">選自己的歌，只在本機播放</span><label for="file">選擇音樂檔</label><input type="file" id="file" accept="audio/*" hidden><audio loop></audio><input aria-label="音樂音量" type="range" id="volume" value="65" min="0" max="100"><button id="play">播放 / 暫停</button><button id="close">完成</button></div>
+<div id="menu"><button id="start" class="red" disabled>蒸煮中…</button></div>
+<footer hidden><button id="left" aria-label="左移">◀</button><button id="right" aria-label="右移">▶</button><button id="bun">按住裝包</button><button id="hit" class="red">出拳</button></footer></main><aside>橫放手機，出拳更順手！</aside>
+<script src="game.js"></script></html>

@@ -9,7 +9,7 @@ const bgm=$('bgm'),voice=$('speech');
 const cast={dispatch:{name:'沈霏',role:'值班調度員'},conductor:{name:'陸川',role:'夜行列車長'}};
 function syncAudio(){bgm.volume=volume/100*(voice.paused===false?.33:1);$('volume').value=volume;$('volumeValue').textContent=volume+'%';$('musicToggle').setAttribute('aria-pressed',String(musicOn));$('voiceToggle').setAttribute('aria-pressed',String(voiceOn));$('musicToggle').textContent=musicOn?'♫ 配樂':'♫ 配樂關閉';$('voiceToggle').textContent=voiceOn?'◉ 語音':'◉ 語音關閉';$('replay').disabled=!voiceOn;saveAudio();}
 function safePlay(a){try{return Promise.resolve(a.play()).catch(()=>false)}catch{return Promise.resolve(false)}}
-function playVoice(){if(!started||!voiceOn)return;voice.pause();voice.src='./voice-'+(stage+1)+'.mp3';$('voiceStatus').textContent='接收語音…';safePlay(voice);}
+function playVoice(){if(!started||!voiceOn)return;voice.pause();const c=cases[stage];voice.src=c.who==='conductor'?'./conductor-voice-'+(stage+1)+'-v2.mp3':'./voice-'+(stage+1)+'.mp3';$('voiceStatus').textContent='接收語音…';safePlay(voice).then(ok=>{if(ok===false&&voice.paused)$('voiceStatus').textContent='語音無法播放 · 請點重播或閱讀字幕'});}
 voice.addEventListener('play',()=>{document.body.classList.add('speaking');$('voiceStatus').textContent='接收語音中';syncAudio()});
 for(const ev of ['pause','ended','error'])voice.addEventListener(ev,()=>{document.body.classList.remove('speaking');$('voiceStatus').textContent=ev==='error'?'語音載入失敗 · 請閱讀字幕':'電報已接收';syncAudio()});
 $('musicToggle').onclick=()=>{musicOn=!musicOn;if(started&&musicOn)safePlay(bgm);else bgm.pause();syncAudio()};

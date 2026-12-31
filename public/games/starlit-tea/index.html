@@ -2,9 +2,9 @@
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#211b29"><meta name="description" content="一杯星光，一段故事。原創奇幻茶館配方解謎遊戲。">
-<title>星霧茶館 · Starlit Tea House</title><link rel="stylesheet" href="./style.css?v=2"><script type="module" src="./game.mjs?v=2.2"></script></head>
+<title>星霧茶館 · Starlit Tea House</title><link rel="stylesheet" href="./style.css?v=2.4"><script type="module" src="./game.mjs?v=2.4"></script></head>
 <body>
-<header class="top"><a class="back" href="/">← 遊戲大廳</a><div class="wordmark"><span>✦</span><div><strong>星霧茶館</strong><small>STARLIT TEA HOUSE</small></div></div><div class="top-right"><button id="motion" aria-pressed="true" title="切換待機呼吸與眨眼">◉ 角色動態</button><button id="music" aria-pressed="false">♫ 本機配樂</button><input type="file" id="audiofile" accept="audio/*" hidden><button id="full">⛶ 全螢幕</button></div></header>
+<header class="top"><a class="back" href="/">← 遊戲大廳</a><div class="wordmark"><span>✦</span><div><strong>星霧茶館</strong><small>STARLIT TEA HOUSE</small></div></div><div class="top-right"><button id="motion" aria-pressed="true" title="切換待機呼吸與眨眼">◉ 角色動態</button><button id="music" aria-pressed="false">♫ 開啟音樂</button><button id="full">⛶ 全螢幕</button></div></header>
 <main class="shell">
 <section class="progress" aria-label="遊戲進度"><div class="chapter"><span id="chapter">初見 · 玻璃窗的光</span><strong id="orderNum">01 <small>/ 12</small></strong></div><div id="orderDots" class="order-dots" aria-label="訂單進度"></div><div class="score"><span>茶館評價</span><strong>★ <span id="score">0</span><small> / 36</small></strong></div><button id="restart" class="quiet" title="重新開始">↻ 重來</button></section>
 <div class="layout">
@@ -24,8 +24,8 @@
 <div class="actions"><button id="hint" class="quiet">✧ 提示</button><button id="brew" class="brew" disabled>沏出這杯茶 <span>→</span></button></div>
 </section>
 </div>
-<footer>單人遊戲 · 共 12 道茶方 · 最高評價與進度保存在此裝置 <span id="best"></span></footer>
+<footer>單人遊戲 · 共 12 道茶方 · 最高評價與進度保存在此裝置 <span id="best"></span><div class="sound-settings"><label for="volume">配樂音量</label><input type="range" id="volume" min="0" max="100" value="35" aria-label="配樂音量"><span id="volumeValue">35%</span><span class="sound-credit">配樂：Tea Beneath the Stars · Sound 生成（非營利試玩）</span></div></footer>
 </main>
 <div id="ending" class="ending" hidden><div class="ending-card"><span class="ending-emblem">✦</span><p>今夜營業結束</p><h2 id="endingTitle">星光茶師</h2><strong id="endingScore">36 / 36 ★</strong><p id="endingText">三位客人帶著溫暖離開了茶館。</p><div id="summary" class="summary"></div><button id="again" class="brew">再次營業 →</button><a class="quiet return" href="/">返回遊戲大廳</a></div></div>
-<audio id="audio" loop preload="none"></audio>
+<audio id="audio" src="./tea-beneath-the-stars.mp3" loop preload="none"></audio>
 </body></html>

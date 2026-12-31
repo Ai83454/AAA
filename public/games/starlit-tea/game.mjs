@@ -32,6 +32,18 @@ $('clear').onclick=()=>{if(phase==='mix'){selected=[];$('feedback').textContent=
 $('hint').onclick=()=>{if(phase!=='mix'||assisted)return;const o=orders[index];const solution=combinations(o.count).filter(ids=>evaluate(o,ids).stars===3).sort((a,b)=>b.filter(x=>selected.includes(x)).length-a.filter(x=>selected.includes(x)).length)[0];assisted=true;const next=solution.find(x=>!selected.includes(x));render();$('feedback').textContent=next?'客人偏好「'+get(next).name+'」；使用提示後，最多獲得 2★。':'現在的選擇已經正確；使用提示後，最多獲得 2★。'};
 $('brew').onclick=brew;$('again').onclick=restart;$('restart').onclick=()=>{if(confirm('重新開始會清除這一輪的進度，最高評價仍會保留。確定嗎？'))restart()};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('feedback').textContent='此裝置不支援全螢幕。'}};document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'⛶ 離開全螢幕':'⛶ 全螢幕'});
-const audio=$('audio');let local='';audio.volume=.36;function musicLabel(){ $('music').textContent=local?(audio.paused?'♫ 播放音樂':'Ⅱ 暫停音樂'):'♫ 本機配樂';$('music').setAttribute('aria-pressed',String(!audio.paused))}
-$('music').onclick=async()=>{if(!local){$('audiofile').click();return}try{if(audio.paused)await audio.play();else audio.pause()}catch{}musicLabel()};$('audiofile').onchange=async()=>{const f=$('audiofile').files[0];if(!f)return;audio.pause();if(local)URL.revokeObjectURL(local);local=URL.createObjectURL(f);audio.src=local;try{await audio.play()}catch{}musicLabel()};window.addEventListener('pagehide',()=>audio.pause());
+const audio=$('audio'),music=$('music'),volume=$('volume'),volumeValue=$('volumeValue');
+let musicPreference='auto',audioVolume=35;
+try{musicPreference=localStorage.getItem('starlit-tea-music')||'auto';const savedVolume=localStorage.getItem('starlit-tea-volume');if(savedVolume!==null&&Number.isFinite(Number(savedVolume)))audioVolume=Math.max(0,Math.min(100,Number(savedVolume)));}catch{}
+function remember(k,v){try{localStorage.setItem(k,String(v))}catch{}}
+function applyVolume(){audio.volume=audioVolume/100;volume.value=String(audioVolume);volumeValue.textContent=audioVolume+'%';}
+function musicLabel(){const active=audio.paused===false;music.textContent=active?'Ⅱ 暫停音樂':'♫ 開啟音樂';music.setAttribute('aria-pressed',String(active));}
+async function playMusic(){try{await audio.play();musicLabel();return true}catch{musicLabel();return false}}
+music.onclick=async()=>{if(audio.paused===false){musicPreference='off';audio.pause();}else{musicPreference='on';await playMusic();}remember('starlit-tea-music',musicPreference);musicLabel();};
+volume.oninput=()=>{audioVolume=Number(volume.value);applyVolume();remember('starlit-tea-volume',audioVolume)};
+if(typeof audio.addEventListener==='function'){audio.addEventListener('play',musicLabel);audio.addEventListener('pause',musicLabel);audio.addEventListener('error',()=>{musicLabel();music.title='音樂載入失敗，可再次點擊重試。';});}
+document.addEventListener('click',e=>{if(musicPreference==='auto'&&e.isTrusted&&e.target!==music&&!music.contains(e.target)){musicPreference='on';playMusic().then(ok=>{if(ok)remember('starlit-tea-music','on');else musicPreference='auto'});}});
+window.addEventListener('pagehide',()=>audio.pause());
+window.addEventListener('pageshow',()=>{if(musicPreference==='on')playMusic();});
+applyVolume();musicLabel();if(musicPreference==='on')playMusic().then(ok=>{if(!ok)musicPreference='auto'});
 buildIngredients();load(index);

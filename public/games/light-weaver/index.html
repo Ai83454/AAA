@@ -1,28 +1,27 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a171b"><title>光之折射 · Light Weaver</title>
-<link rel="stylesheet" href="./game.css">
-<script type="module" src="./game.mjs"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#091820"><title>光之折射 · Light Weaver</title>
+<link rel="stylesheet" href="./game.css?v=3">
+<script type="module" src="./game.mjs?v=3"></script>
 </head>
 <body>
 <main class="shell">
-<header class="nav"><a href="/" class="back">← 返回遊戲區</a><div class="nav-actions"><button id="music" class="subtle" aria-pressed="false">♫ 本機配樂</button><input type="file" id="audiofile" accept="audio/*" hidden></div></header>
-<section class="hero"><div class="hero-text"><p class="eyebrow">LIGHT WEAVER</p><h1>光之折射</h1><p>喚醒沉睡的結晶，讓光重返失落的庭園。</p></div><div class="hero-progress"><span>光之旅程</span><strong id="progress">0 / 12</strong><div class="progressbar"><i id="progressFill"></i></div></div></section>
+<header class="nav"><div class="nav-brand"><a href="/" class="back">← 遊戲大廳</a><div class="brand"><strong>光之折射</strong><span>LIGHT WEAVER</span></div></div><div class="nav-actions"><button id="music" class="subtle" aria-pressed="false">♫ 本機配樂</button><button id="fullscreen" class="subtle">⛶ 全螢幕</button><input type="file" id="audiofile" accept="audio/*" hidden></div></header>
 <div class="layout">
 <section class="game-panel" aria-label="遊戲區">
-<div class="game-header"><div><p class="eyebrow" id="chapter">晨光庭園</p><h2 id="levelTitle">第一道光</h2></div><span class="level-number" id="levelNumber">01</span></div>
-<div class="stats"><div><span>轉動步數</span><strong id="moves">0</strong></div><div><span>完美目標</span><strong id="par">2</strong></div><div><span>最佳紀錄</span><strong id="best">—</strong></div><div><span>結晶</span><strong id="crystals">—</strong></div></div>
-<div class="board-frame"><div class="board" id="board"><canvas class="beam" id="beam" aria-hidden="true"></canvas></div></div>
+<div class="game-header"><div><p class="eyebrow" id="chapter">晨光庭園</p><h2 id="levelTitle">第一道光</h2></div><div class="level-id"><span>關卡</span><strong id="levelNumber">01</strong><span>/ 16</span></div></div>
+<div class="stats"><div><span>轉動步數</span><strong id="moves">0</strong></div><div><span>三星目標</span><strong id="par">2</strong></div><div><span>最佳紀錄</span><strong id="best">—</strong></div><div><span>結晶光芒</span><strong id="crystals">—</strong></div></div>
+<div class="board-frame"><div class="board" id="board"><canvas class="beam" id="beam" aria-hidden="true"></canvas></div><div id="victory" class="victory" hidden><div class="victory-inner"><div id="victoryStars" class="victory-stars">★★★</div><h2>星核甦醒</h2><p id="victoryText"></p><button id="continue">繼續旅程 →</button><button id="review">查看完成的棋盤</button></div></div></div>
 <div class="notification" id="msg" role="status" aria-live="polite">轉動鏡片，讓光束抵達星核。</div>
 <div class="controls"><button id="reset" title="重新開始">↻ <span>重來</span></button><button id="undo" title="復原一步">↶ <span>復原</span></button><button id="hint" title="提示一步">✧ <span>提示</span></button><button id="next" class="primary" disabled>下一關 →</button></div>
 </section>
 <aside class="side">
-<section class="panel"><div class="panel-heading"><h2>旅程地圖</h2><span id="totalStars">0 / 36 ★</span></div><div id="levels"></div></section>
-<section class="panel guide"><h2>玩法</h2><div class="legend"><span class="legend-icon origin"></span><div><b>光源</b><p>光束從左往右出發。</p></div></div><div class="legend"><span class="legend-icon reflective"></span><div><b>鏡片</b><p>點擊旋轉，改變光束方向。</p></div></div><div class="legend"><span class="legend-icon jewel"></span><div><b>結晶</b><p>光束須經過本關所有結晶。</p></div></div><div class="legend"><span class="legend-icon terminal"></span><div><b>星核</b><p>點亮星核即完成關卡。</p></div></div><div class="legend"><span class="legend-icon obstacle"></span><div><b>石牆</b><p>會阻擋光束，請繞開。</p></div></div></section>
+<section class="panel destination"><div class="destination-art"></div><div class="destination-text"><p class="eyebrow">光之旅程</p><h2>失落的星光庭園</h2><p>以光為線，編織古老神殿的星圖。</p><div class="progress-label"><span>已完成</span><strong id="progress">0 / 16</strong></div><div class="progressbar"><i id="progressFill"></i></div></div></section>
+<section class="panel"><div class="panel-heading"><h2>旅程地圖</h2><span id="totalStars">0 / 48 ★</span></div><div id="levels"></div></section>
+<section class="panel guide"><h2>操作指南</h2><p id="objective" class="objective">點擊銀色鏡片兩次，即可找到正確光路。</p><div class="legend"><span class="legend-icon reflective"></span><div><b>旋轉鏡片</b><p>點一下反射方向即旋轉 90°。</p></div></div><div class="legend"><span class="legend-icon jewel"></span><div><b>點亮結晶</b><p>光束必須經過所有結晶。</p></div></div><div class="legend"><span class="legend-icon prism"></span><div><b>雙色稜鏡</b><p>點擊切換琥珀光、青藍光，第 13 關登場。</p></div></div><div class="legend"><span class="legend-icon terminal"></span><div><b>抵達星核</b><p>全部目標達成即通關。</p></div></div></section>
 </aside></div>
-<footer>進度儲存在此裝置 · 本機配樂不會上傳</footer>
+<footer>單人解謎 · 進度儲存在此裝置 · 本機音檔不會上傳</footer>
 <audio id="bgm" loop preload="none"></audio>
-</main>
-</body></html>
+</main></body></html>

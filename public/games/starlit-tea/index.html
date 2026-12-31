@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211b29"><meta name="description" content="一杯星光，一段故事。原創奇幻茶館配方解謎遊戲。">
+<title>星霧茶館 · Starlit Tea House</title><link rel="stylesheet" href="./style.css?v=1"><script type="module" src="./game.mjs?v=1"></script></head>
+<body>
+<header class="top"><a class="back" href="/">← 遊戲大廳</a><div class="wordmark"><span>✦</span><div><strong>星霧茶館</strong><small>STARLIT TEA HOUSE</small></div></div><div class="top-right"><button id="music" aria-pressed="false">♫ 本機配樂</button><input type="file" id="audiofile" accept="audio/*" hidden><button id="full">⛶ 全螢幕</button></div></header>
+<main class="shell">
+<section class="progress" aria-label="遊戲進度"><div class="chapter"><span id="chapter">初見 · 玻璃窗的光</span><strong id="orderNum">01 <small>/ 12</small></strong></div><div id="orderDots" class="order-dots" aria-label="訂單進度"></div><div class="score"><span>茶館評價</span><strong>★ <span id="score">0</span><small> / 36</small></strong></div><button id="restart" class="quiet" title="重新開始">↻ 重來</button></section>
+<div class="layout">
+<section class="scene" aria-label="客人與故事">
+<div class="scene-light"></div><div class="floating" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="scene-top"><div class="chapter-card"><span>今晚的茶方</span><h1 id="orderName">晨曦花語</h1></div><span id="visitCount" class="visit">第 1 次來訪</span></div>
+<div class="portrait-wrap"><img id="portrait" alt="艾琳的角色立繪" src="./herbalist.webp"></div>
+<div class="dialogue"><div class="guest-heading"><h2 id="guestName">艾琳</h2><span id="guestRole">巡林草藥師</span></div><p id="quote">今天採了很久的藥草，想喝帶一點蜜甜、花香很明顯的茶。</p><div class="guest-bottom"><span id="guestIntro">春野的信使，總帶著晨露與草木的氣息。</span><span id="reaction" aria-live="polite"></span></div></div>
+</section>
+<section class="workbench" aria-label="茶飲調配">
+<div class="work-heading"><div><small>茶方調配</small><h2>為客人沏茶</h2></div><span id="slotCount" class="slots-count">0 / 2</span></div>
+<div class="goal-header">客人的需求</div><div id="goals" class="goals"></div>
+<div class="mix-header"><span>你的茶方</span><button id="clear" class="quiet small">清空</button></div><div class="mix"><div class="teacup" aria-hidden="true"><span class="steam"><i></i><i></i><i></i></span><span class="cup"><i></i></span><span class="saucer"></span></div><div id="slots" class="slots"></div></div>
+<div id="meters" class="meters" aria-label="目前風味"></div>
+<div class="pantry-heading"><span>茶葉與香料</span><span>點擊選取 · 每種最多一次</span></div><div class="ingredients" id="ingredients"></div>
+<div id="feedback" class="feedback" role="status" aria-live="polite">先閱讀左側客人的心願，再選取食材。</div>
+<div class="actions"><button id="hint" class="quiet">✧ 提示</button><button id="brew" class="brew" disabled>沏出這杯茶 <span>→</span></button></div>
+</section>
+</div>
+<footer>單人遊戲 · 共 12 道茶方 · 最高評價與進度保存在此裝置 <span id="best"></span></footer>
+</main>
+<div id="ending" class="ending" hidden><div class="ending-card"><span class="ending-emblem">✦</span><p>今夜營業結束</p><h2 id="endingTitle">星光茶師</h2><strong id="endingScore">36 / 36 ★</strong><p id="endingText">三位客人帶著溫暖離開了茶館。</p><div id="summary" class="summary"></div><button id="again" class="brew">再次營業 →</button><a class="quiet return" href="/">返回遊戲大廳</a></div></div>
+<audio id="audio" loop preload="none"></audio>
+</body></html>

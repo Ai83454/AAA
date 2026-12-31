@@ -1,6 +1,7 @@
 "use strict";
 // Add new games as independent entries; keep IDs stable for local saves.
 window.MIST_GAMES = [
+ {id:"starlit-tea",name:"星霧茶館",category:"經營",cover:"/games/starlit-tea/cover.webp",desc:"原創奇幻角色立繪，為三位旅人調配十二道星光茶方。",instructions:"閱讀茶客心願，選擇食材，調配符合風味需求的茶。",url:"/games/starlit-tea/",updated:"2026-12-31",updateNote:"新上架：三位原創角色、12 道茶方與沉浸式茶館場景",featured:true},
  {id:"prism",name:"光之折射",category:"解謎",cover:"/games/light-weaver/prism-garden.webp",desc:"旋轉鏡片、啟動結晶，探索十六座稜光迷宮。",instructions:"點擊鏡片改變光線方向。",url:"/games/light-weaver/",updated:"2026-12-31",updateNote:"V3：全螢幕舞台、原創機關素材、16 關與雙色稜鏡",featured:true},
  {id:"leaf",name:"風葉小徑",category:"動作",cover:"/covers/leaf.webp",desc:"左右移動小籃子，接住飄落的葉子。",instructions:"滑鼠或觸控左右移動，也可使用方向鍵。30秒內接住最多葉子。",builtin:"leaf",updated:"2026-12-31",featured:true},
  {id:"memory",name:"森林記憶",category:"解謎",cover:"/covers/memory.webp",desc:"翻開藏著森林圖案的卡片，找出配對。",instructions:"一次翻兩張卡牌；找出所有相同圖案，越少次越好。",builtin:"memory",updated:"2026-12-31",featured:true},

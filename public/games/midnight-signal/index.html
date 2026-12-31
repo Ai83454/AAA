@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111b26"><meta name="description" content="午夜調度室：在雨夜電報中推理列車月台，將最後一班車送向黎明。"><title>午夜調度室 · Midnight Signal</title><link rel="stylesheet" href="./style.css?v=1"><script type="module" src="./game.mjs?v=1"></script></head>
+<body>
+<header class="top"><a href="/" class="back">← 遊戲大廳</a><div class="brand"><i class="signal-icon"></i><div><strong>午夜調度室</strong><small>MIDNIGHT SIGNAL</small></div></div><div class="controls"><button id="musicToggle" aria-pressed="true">♫ 配樂</button><button id="voiceToggle" aria-pressed="true">◉ 語音</button><button id="full">⛶ 全螢幕</button></div></header>
+<main class="shell">
+<section class="statusbar"><div class="clock"><span class="live-dot"></span><div><small>虛構夜班時間</small><strong id="clock">23:14</strong></div></div><div class="status-title"><small>調度任務</small><strong id="caseTitle">雨幕初報</strong></div><div id="progress" class="progress" aria-label="關卡進度"></div><div class="rating"><small>任務評價</small><strong><span id="score">0</span> / 24 ★</strong></div><button class="quiet" id="restart">↻ 重來</button></section>
+<div class="stage">
+<section class="radio-panel" aria-label="角色電報"><div class="actor-stage"><div class="rain" aria-hidden="true"></div><img class="actor" id="actor" src="./dispatch.webp" alt="女調度員 沈霏"><div class="actor-shade"></div><div class="radio-chip"><span></span> 頻道 07 · 夜班聯絡</div><div class="actor-name"><small id="actorRole">值班調度員</small><h2 id="actorName">沈霏</h2></div></div><div class="dialogue"><div class="dialogue-head"><div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span id="voiceStatus">電報待接收</span><button id="replay" class="quiet">▶ 重播語音</button></div><p id="line"></p><div class="story" id="story"></div></div></section>
+<section class="board" aria-label="列車調度台"><div class="board-head"><div><small>月台配置控制台</small><h1>排列列車停靠位置</h1></div><div id="caseNumber">01 / 08</div></div><div class="instructions">先選擇列車，再點選一個月台。每個月台只能停放一台列車。</div>
+<div class="clue-panel"><div class="section-title"><h2>今晚的電報</h2><span id="clueCount"></span></div><div id="clues" class="clues"></div></div>
+<div class="section-title"><h2>待調度列車</h2><button id="clear" class="quiet">清空配置</button></div><div id="trains" class="trains"></div>
+<div class="section-title"><h2>月台控制盤</h2><span>左 → 右 · 數字遞增</span></div><div class="platforms" id="platforms"></div>
+<div id="feedback" class="feedback" role="status" aria-live="polite">選擇列車，將它安排至正確月台。</div><div class="actions"><button id="hint" class="quiet">✧ 提示</button><button id="submit" class="primary" disabled>確認調度 <span>→</span></button></div></section>
+</div><footer><span>虛構益智遊戲 · 8 道唯一解關卡 · 進度保存在此裝置</span><label>配樂音量 <input id="volume" type="range" min="0" max="100" value="32"></label><span id="volumeValue">32%</span></footer>
+</main>
+<div class="overlay" id="start"><div class="intro-card"><div class="intro-symbol"><i class="signal-icon"></i></div><small>原創懸疑推理遊戲</small><h1>午夜調度室</h1><p>午夜的月台收到不可能存在的電報。你必須依據線索，安排每班列車的位置，讓所有旅人回到屬於自己的黎明。</p><button id="startBtn" class="primary">開始夜班 →</button><div class="sub-note">建議開啟耳機 · 中文配音及原創配樂</div></div></div>
+<div class="overlay" id="ending" hidden><div class="intro-card"><div class="intro-symbol">✦</div><small>夜班任務完成</small><h1 id="endTitle"></h1><strong class="end-score" id="endScore"></strong><p>雨已停止，黎明來臨。最後一列列車駛出站台。</p><div id="endList" class="end-list"></div><button id="again" class="primary">再次值班 →</button><a class="back" href="/">回遊戲大廳</a></div></div>
+<audio id="bgm" src="./midnight-score.mp3" loop preload="none"></audio><audio id="speech" preload="none"></audio>
+</body></html>

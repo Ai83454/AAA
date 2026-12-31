@@ -1,7 +1,7 @@
 "use strict";
 // Add new games as independent entries; keep IDs stable for local saves.
 window.MIST_GAMES = [
- {id:"snack-rescue",name:"麻糬鼠野餐救援隊",category:"動作",cover:"/games/snack-rescue/cover.webp",desc:"帶著麻糬鼠小隊在草地即時搬運巨型點心，躲避暴走藍莓、招募隊友。",instructions:"WASD、方向鍵或拖曳控制隊長，靠近點心派出隊友，空白鍵衝刺。",url:"/games/snack-rescue/",updated:"2026-12-31",updateNote:"新上架：三關即時動作、群體搬運與物理碰撞",featured:true},
+ {id:"snack-rescue",name:"麻糬鼠・森林聚落",category:"經營",cover:"/games/snack-rescue/cover.webp",desc:"指揮可愛鼠群採集材料、打造森林聚落，招募更多隊友，在動態森林舉辦野餐派對。",instructions:"點擊資源採集，選擇設施後在營地附近放置；拖曳視角、滾輪縮放、WASD 移動隊長。",url:"/games/snack-rescue/",updated:"2026-12-31",updateNote:"V2：開放世界、即時建造、鼠群自主工作、天氣與動態鏡頭",featured:true},
  {id:"pun-mart",name:"笑到結帳",category:"休閒",cover:"/games/pun-mart/cover.webp",desc:"奇葩客人登門！猜 16 道諧音冷梗，選商品、拚連擊，把便利商店變成笑話現場。",instructions:"閱讀客人點單，選出符合諧音梗的商品。可選悠閒班或 15 秒尖峰班。",url:"/games/pun-mart/",updated:"2026-12-31",updateNote:"新上架：16 道諧音梗、兩種模式、原創插畫與音效",featured:true},
  {id:"midnight-signal",name:"午夜調度室",category:"策略",cover:"/games/midnight-signal/cover.webp",desc:"雨夜電報、原創角色與中文配音。推理八道列車配置任務，送旅人回家。",instructions:"選擇列車，再點選月台，依電報線索配置全部列車。",url:"/games/midnight-signal/",updated:"2026-12-31",updateNote:"新上架：八道唯一解調度關卡、原創配樂與中文角色語音",featured:true},
  {id:"starlit-tea",name:"星霧茶館",category:"經營",cover:"/games/starlit-tea/cover.webp",desc:"原創奇幻角色立繪，為三位旅人調配十二道星光茶方。",instructions:"閱讀茶客心願，選擇食材，調配符合風味需求的茶。",url:"/games/starlit-tea/",updated:"2026-12-31",updateNote:"新上架：三位原創角色、12 道茶方與沉浸式茶館場景",featured:true},

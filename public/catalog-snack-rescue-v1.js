@@ -1,0 +1,12 @@
+"use strict";
+// Add new games as independent entries; keep IDs stable for local saves.
+window.MIST_GAMES = [
+ {id:"snack-rescue",name:"麻糬鼠野餐救援隊",category:"動作",cover:"/games/snack-rescue/cover.webp",desc:"帶著麻糬鼠小隊在草地即時搬運巨型點心，躲避暴走藍莓、招募隊友。",instructions:"WASD、方向鍵或拖曳控制隊長，靠近點心派出隊友，空白鍵衝刺。",url:"/games/snack-rescue/",updated:"2026-12-31",updateNote:"新上架：三關即時動作、群體搬運與物理碰撞",featured:true},
+ {id:"pun-mart",name:"笑到結帳",category:"休閒",cover:"/games/pun-mart/cover.webp",desc:"奇葩客人登門！猜 16 道諧音冷梗，選商品、拚連擊，把便利商店變成笑話現場。",instructions:"閱讀客人點單，選出符合諧音梗的商品。可選悠閒班或 15 秒尖峰班。",url:"/games/pun-mart/",updated:"2026-12-31",updateNote:"新上架：16 道諧音梗、兩種模式、原創插畫與音效",featured:true},
+ {id:"midnight-signal",name:"午夜調度室",category:"策略",cover:"/games/midnight-signal/cover.webp",desc:"雨夜電報、原創角色與中文配音。推理八道列車配置任務，送旅人回家。",instructions:"選擇列車，再點選月台，依電報線索配置全部列車。",url:"/games/midnight-signal/",updated:"2026-12-31",updateNote:"新上架：八道唯一解調度關卡、原創配樂與中文角色語音",featured:true},
+ {id:"starlit-tea",name:"星霧茶館",category:"經營",cover:"/games/starlit-tea/cover.webp",desc:"原創奇幻角色立繪，為三位旅人調配十二道星光茶方。",instructions:"閱讀茶客心願，選擇食材，調配符合風味需求的茶。",url:"/games/starlit-tea/",updated:"2026-12-31",updateNote:"新上架：三位原創角色、12 道茶方與沉浸式茶館場景",featured:true},
+ {id:"prism",name:"光之折射",category:"解謎",cover:"/games/light-weaver/prism-garden.webp",desc:"旋轉鏡片、啟動結晶，探索十六座稜光迷宮。",instructions:"點擊鏡片改變光線方向。",url:"/games/light-weaver/",updated:"2026-12-31",updateNote:"V3：全螢幕舞台、原創機關素材、16 關與雙色稜鏡",featured:true},
+ {id:"leaf",name:"風葉小徑",category:"動作",cover:"/covers/leaf.webp",desc:"左右移動小籃子，接住飄落的葉子。",instructions:"滑鼠或觸控左右移動，也可使用方向鍵。30秒內接住最多葉子。",builtin:"leaf",updated:"2026-12-31",featured:true},
+ {id:"memory",name:"森林記憶",category:"解謎",cover:"/covers/memory.webp",desc:"翻開藏著森林圖案的卡片，找出配對。",instructions:"一次翻兩張卡牌；找出所有相同圖案，越少次越好。",builtin:"memory",updated:"2026-12-31",featured:true},
+ {id:"stars",name:"星光捕手",category:"休閒",cover:"/covers/stars.webp",desc:"追逐夜空中跳動的星星，挑戰速度。",instructions:"20秒內盡可能點擊出現的星星。",builtin:"stars",updated:"2026-12-31",featured:true}
+];

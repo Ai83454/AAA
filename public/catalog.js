@@ -1,6 +1,7 @@
 "use strict";
 // Add new games as independent entries; keep IDs stable for local saves.
 window.MIST_GAMES = [
+ {id:"stitch-lord",name:"縫合魔王",category:"策略",cover:"/games/stitch-lord/cover.webp",desc:"反向塔防！用 40 種部件拼出自己的怪物軍團，親自當魔王攻破人類城堡。",instructions:"在工坊拼怪物後出發攻城。WASD 或拖曳移動魔王，1 到 4 出兵，空白鍵、Q、E、R 放技能。",url:"/games/stitch-lord/",updated:"2026-12-31",updateNote:"新上架原型：自由拼裝怪物、六級部件掉落、會學習的人類防線",featured:true},
  {id:"snack-rescue",name:"麻糬鼠・森林聚落",category:"經營",cover:"/games/snack-rescue/cover.webp",desc:"指揮可愛鼠群採集材料、打造森林聚落，招募更多隊友，在動態森林舉辦野餐派對。",instructions:"點擊資源採集，選擇設施後在營地附近放置；拖曳視角、滾輪縮放、WASD 移動隊長。",url:"/games/snack-rescue/",updated:"2026-12-31",updateNote:"V2：開放世界、即時建造、鼠群自主工作、天氣與動態鏡頭",featured:true},
  {id:"pun-mart",name:"笑到結帳",category:"休閒",cover:"/games/pun-mart/cover.webp",desc:"奇葩客人登門！猜 16 道諧音冷梗，選商品、拚連擊，把便利商店變成笑話現場。",instructions:"閱讀客人點單，選出符合諧音梗的商品。可選悠閒班或 15 秒尖峰班。",url:"/games/pun-mart/",updated:"2026-12-31",updateNote:"新上架：16 道諧音梗、兩種模式、原創插畫與音效",featured:true},
  {id:"midnight-signal",name:"午夜調度室",category:"策略",cover:"/games/midnight-signal/cover.webp",desc:"雨夜電報、原創角色與中文配音。推理八道列車配置任務，送旅人回家。",instructions:"選擇列車，再點選月台，依電報線索配置全部列車。",url:"/games/midnight-signal/",updated:"2026-12-31",updateNote:"新上架：八道唯一解調度關卡、原創配樂與中文角色語音",featured:true},

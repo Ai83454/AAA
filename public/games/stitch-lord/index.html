@@ -61,7 +61,7 @@ h1 canvas{display:block;height:58px;max-width:none}h1{font-size:36px;font-weight
   #slots [aria-pressed=true]{border-color:var(--line);background:var(--panel)}
   #slots canvas{width:48px;height:48px}
   #tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}#tabs [data-b='1'][aria-pressed=true]{background:var(--hot);color:#fff4dc}#tabs [data-b='0'][aria-pressed=true]{background:#4f8a5a;color:#fff4dc}#tabs button{font-weight:700}
-  .lord #slots [aria-pressed=true]{background:#f7d3bd}#inv em,#loot em{display:block;font-style:normal;font-size:13px;color:var(--ink)}#inv b{font-weight:700;display:block}
+  .lord #slots [aria-pressed=true]{background:#f7d3bd}#inv em,#loot em{display:block;font-style:normal;font-size:13px;color:var(--ink)}#inv b{font-weight:700;display:block}#inv .gone{cursor:not-allowed;background:#e9dcc2;border-style:dashed}#inv .gone canvas{filter:grayscale(1);opacity:.45}#inv .by{color:var(--hot);font-weight:700;overflow-wrap:anywhere}
   #slots b{font-weight:700}#slots small{display:block;font-size:13.5px;line-height:1.35;color:var(--dim)}
   #bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 8px}
   #bar h2{font-size:20px;flex:1 1 auto}
@@ -198,7 +198,7 @@ function upgrade(d){ // 舊存檔：原本共用的部件拆成兩個倉庫，�
 function newLook(d){ // 換成新畫風時，讓魔王先穿上原版外型；舊部件都留在倉庫
  let n=Math.max(...d.inv.map(o=>o.i))+1;[0,3,0,2].forEach((k,s)=>{let o=d.inv.filter(q=>q.b===1&&q.s===s&&q.k===k).sort((a,b)=>b.r-a.r)[0];if(!o)d.inv.push(o={i:n++,s,k,r:1,a:-1,b:1});d.bp[0].p[s]=o.i});d.v=3;return d}
 const ok=d=>d&&Array.isArray(d.inv)&&d.bp?.length===5&&d.plan&&d.bp.every(b=>b.p.length===5&&b.p.every(i=>d.inv.some(o=>o.i===i)));
-function use(d){S=d.v===3?d:newLook(d.v===2?d:upgrade(d));uid=Math.max(...S.inv.map(o=>o.i))+1;save()}
+function use(d){S=dedupe(d.v===3?d:newLook(d.v===2?d:upgrade(d)));uid=Math.max(...S.inv.map(o=>o.i))+1;save()}
 const save=()=>{try{localStorage.setItem('stitch-lord-1',JSON.stringify(S))}catch(e){}};
 
 /* ───────── 數值 ───────── */
@@ -283,10 +283,13 @@ const eff=o=>{const x=[descOf(o)];if(o.a>=0)x.push(AFF[o.a][0]);if(o.r>=3)x.push
 const owner=i=>S.bp.findIndex(b=>b.p.includes(i));
 const side=()=>cur?0:1;
 const pool=(s,b)=>S.inv.filter(o=>o.s===s&&o.b===b);
-// 換上一組相同部件裡的其中一個；全被別隻小兵用掉時就和牠交換
+// 換上一組相同部件裡沒人穿的那個；全被穿走就不能換
+const wearers=g=>[...new Set(g.map(o=>owner(o.i)).filter(j=>j>=0&&j!==cur))].map(j=>S.bp[j].name);
 function wear(g){
- const b=S.bp[cur];if(g.some(o=>b.p.includes(o.i)))return '';const o=g.find(o=>owner(o.i)<0);if(o){b.p[o.s]=o.i;return ''}
- const t=g[0],j=owner(t.i),old=b.p[t.s];S.bp[j].p[t.s]=old;b.p[t.s]=t.i;return `數量不夠，和「${S.bp[j].name}」交換了${SLOT[t.s]}`}
+ const b=S.bp[cur];if(g.some(o=>b.p.includes(o.i)))return true;const o=g.find(o=>owner(o.i)<0);if(!o)return false;b.p[o.s]=o.i;return true}
+function dedupe(d){ // 保險：存檔裡若有兩隻共用同一個部件，後面那隻改穿沒人用的
+ const used=new Set();let n=Math.max(...d.inv.map(o=>o.i))+1;d.bp.forEach((b,j)=>b.p=b.p.map((i,s)=>{const o=d.inv.find(q=>q.i===i),w=j?0:1;if(!used.has(i)&&o.b===w&&o.s===s){used.add(i);return i}
+  const all=new Set(d.bp.flatMap(q=>q.p));let f=d.inv.find(q=>q.s===s&&q.b===w&&!used.has(q.i)&&!all.has(q.i));if(!f)d.inv.push(f={i:n++,s,k:o.k,r:0,a:-1,b:w});used.add(f.i);return f.i}));return d}
 function logo(){ // 標題也用像素字
  const c=$('logo'),t=canv(112,29),g=t.getContext('2d',{willReadFrequently:true});g.font='900 26px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g.textBaseline='middle';g.fillText('縫合魔王',3,15);const d=g.getImageData(0,0,112,29);c.width=112;c.height=29;const y=c.getContext('2d'),on=(x,z)=>x>=0&&z>=0&&x<112&&z<29&&d.data[(z*112+x)*4+3]>118;for(let z=0;z<29;z++)for(let x=0;x<112;x++)if(on(x,z)){y.fillStyle='#a74658';y.fillRect(x,z,1,1)}else if(on(x,z-1)){y.fillStyle='#361c30';y.fillRect(x,z,1,1)}}
 logo();document.fonts?.load?.('900 26px "Noto Sans TC"','縫合魔王').then(logo,()=>{});
@@ -306,12 +309,12 @@ function lab(){
  $('tabs').innerHTML=`<button data-b="1" aria-pressed="${!!sd}">魔王部件 ${tot(1)} 個</button><button data-b="0" aria-pressed="${!sd}">小兵部件 ${tot(0)} 個</button>`;
  $('invt').textContent=`${who}的${SLOT[slot]}：${all.length} 個（${new Set(all.map(o=>o.k)).size}／8 種）`;
  $('merge').setAttribute('aria-pressed',!!merging);
- $('inv').innerHTML=L.map((g,i)=>{const o=g[0],free=g.filter(x=>owner(x.i)<0&&!merging?.includes(x.i)).length,on=merging?g.some(x=>merging.includes(x.i)):g.some(x=>b.p.includes(x.i)),bad=merging&&(!free||o.r>4||(merging.length&&P(merging[0]).r!==o.r));
-  return`<button data-g="${i}" class="${on?'on':''}" style="--c:${RAR[o.r].c}" ${bad?'disabled':''} title="${eff(o)}"><canvas></canvas><b>${nameOf(o)}</b><small>${RAR[o.r].n}・${PART[slot][o.k].a}</small><em>可用 ${free}／共 ${g.length}</em></button>`}).join('');
+ $('inv').innerHTML=L.map((g,i)=>{const o=g[0],free=g.filter(x=>owner(x.i)<0&&!merging?.includes(x.i)).length,on=merging?g.some(x=>merging.includes(x.i)):g.some(x=>b.p.includes(x.i)),bad=merging&&!on&&(!free||o.r>4||(merging.length&&P(merging[0]).r!==o.r)),gone=!merging&&!on&&!free;
+  return`<button data-g="${i}" class="${on?'on':''}${gone?' gone':''}" style="--c:${RAR[o.r].c}" ${bad?'disabled':''} ${gone?'aria-disabled="true"':''} title="${eff(o)}"><canvas></canvas><b>${nameOf(o)}</b><small>${RAR[o.r].n}・${PART[slot][o.k].a}</small><em>可用 ${free}／共 ${g.length}</em>${gone?`<em class="by">${esc(wearers(g).join('、'))} 穿著</em>`:on&&!merging?'<em class="by">已穿上</em>':''}</button>`}).join('');
  $('inv').querySelectorAll('canvas').forEach((c,i)=>partIcon(c,L[i][0],64));
  $('inv').onclick=e=>{const q=e.target.closest('[data-g]');if(!q||q.disabled)return;const g=L[q.dataset.g];
-  if(!merging){const m=wear(g);snd('eq',420,.12,'triangle',.08,700);note(m||eff(g[0]))}
-  else{merging.push(g.find(x=>owner(x.i)<0&&!merging.includes(x.i)).i);
+  if(!merging){if(!wear(g)){snd('no',160,.15,'square',.05,90);return note(`「${nameOf(g[0])}」已經用完，${wearers(g).join('、')}正在穿。先幫牠換成別的，才能拿來用。`)}snd('eq',420,.12,'triangle',.08,700);note(eff(g[0]))}
+  else{const f=g.find(x=>owner(x.i)<0&&!merging.includes(x.i));if(!f)return note('這種部件沒有多的可以合成了');merging.push(f.i);
    if(merging.length===3){const o=P(merging[0]);S.inv=S.inv.filter(x=>!merging.includes(x.i));const n=add(slot,o.k,o.r+1,sd);merging=null;note(`合成成功：${nameOf(n)}（${RAR[n.r].n}）`);snd('mg',300,.4,'triangle',.1,1200)}
    else note(`已選 ${merging.length}／3，請繼續選同一等級的部件`)}
   save();lab()};

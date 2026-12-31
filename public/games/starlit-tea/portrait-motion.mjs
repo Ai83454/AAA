@@ -56,7 +56,10 @@ function renderer(canvas){
    if(v.blink>.002){base.clearRect(0,0,w,h);base.drawImage(img,0,0);eyes.forEach(e=>paintEye(base,e,v.blink));source=surface;}
    for(let y=0;y<h;y+=rowStep){const sy=Math.min(rowStep,h-y),p=position(y,v),q=position(y+sy,v),dy=(q.y-p.y)/sy;
     ctx.setTransform(p.scale,p.shear,0,dy,12+p.x+(1-p.scale)*rig.neck[0],8+p.y-y*dy-p.shear*rig.neck[0]);
-    ctx.drawImage(source,0,y,w,sy,0,y,w,sy+.16);
+    // Overscan both edges using matching source pixels, so fractional
+    // canvas transforms cannot leave a hairline gap between row bands.
+    const startY=Math.max(0,y-2),endY=Math.min(h,y+sy+2);
+    ctx.drawImage(source,0,startY,w,endY-startY,0,startY,w,endY-startY);
    }
    ctx.setTransform(1,0,0,1,0,0);
   }

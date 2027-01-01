@@ -1,6 +1,7 @@
 "use strict";
 // Add new games as independent entries; keep IDs stable for local saves.
 window.MIST_GAMES = [
+ {id:"bakery",name:"這是本店特色！",category:"經營",cover:"/games/bakery/cover.webp",desc:"接手奶奶的麵包店，和橘貓阿肥一起揉麵、接住草莓雨，把意外烤成招牌麵包！",instructions:"選「故事開店」經營麵包店，或從「自創練習」開始，親手調配、揉麵、發酵和烘烤。",url:"/games/bakery/",updated:"2027-01-01",updateNote:"V0.4 手作烘焙、材料與設備商店、自創配方",featured:true},
  {id:"bao",name:"包子別裝蒜",category:"動作",cover:"/games/bao/cover.webp",desc:"功夫貓大鬧點心街！變成包子，抓準時機把整群餃子彈飛，再挑戰蒸籠大王。",instructions:"A、D 移動，按住 J 連打。紅色驚嘆號出現時按住 K 反擊。手機可用畫面下方的按鈕。",url:"/games/bao/",updated:"2026-12-31",updateNote:"四波點心大混戰，支援雙指操作與本機選歌",featured:true},
  {id:"stitch-lord",name:"縫合魔王",category:"策略",cover:"/games/stitch-lord/cover.webp",desc:"反向塔防！用 80 種部件拼出專屬魔王和小怪軍團，親自攻破人類城堡。",instructions:"在工坊拼怪物後出發攻城。WASD 或拖曳移動魔王，1 到 4 出兵，空白鍵、Q、E、R 放技能。",url:"/games/stitch-lord/",updated:"2026-12-31",updateNote:"V2：像素新畫風、20 關與英雄頭目、會猜你打法的指揮官、隨機世界",featured:true},
  {id:"snack-rescue",name:"麻糬鼠・森林聚落",category:"經營",cover:"/games/snack-rescue/cover.webp",desc:"指揮可愛鼠群採集材料、打造森林聚落，招募更多隊友，在動態森林舉辦野餐派對。",instructions:"點擊資源採集，選擇設施後在營地附近放置；拖曳視角、滾輪縮放、WASD 移動隊長。",url:"/games/snack-rescue/",updated:"2026-12-31",updateNote:"V2：開放世界、即時建造、鼠群自主工作、天氣與動態鏡頭",featured:true},

@@ -1,0 +1,2435 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>這是本店特色！｜阿肥烘焙所</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(#643b2a,#231616);color:#ffeecd;display:grid;height:100vh;height:100dvh;place-items:center;overflow:hidden;font-family:system-ui}
+main{position:relative;width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:16/9;box-shadow:0 0 80px #220c0d;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:default}
+#loading{background:#fff4d8;color:#8d3924;display:grid;place-items:center;position:absolute;inset:0;font-weight:bold}
+aside{display:none}@media(orientation:portrait){aside{display:block;position:absolute;top:calc(50% + 33vw);font-size:15px}}
+</style></head><body>
+<main><canvas id="stage" width="1664" height="936" aria-label="這是本店特色！抓起擠花袋，拖盤子接奶油和草莓，點烤箱烘烤，按空白鍵出爐。"></canvas><div id="loading">烤箱預熱中 ⋯</div><input type="file" id="song" accept="audio/*" hidden><input type="file" id="importer" accept=".json" hidden><input type="file" id="readsave" accept=".json" hidden></main><aside>橫放手機，廚房會更寬敞唷！</aside>
+<script>(()=>{const sources={"bakery":"/games/bakery/assets/bakery.webp","breads":"/games/bakery/assets/breads.webp","cast":"/games/bakery/assets/cast.webp","close":"/games/bakery/assets/close.webp","events0":"/games/bakery/assets/events0.mp3","events1":"/games/bakery/assets/events1.mp3","fx":"/games/bakery/assets/fx.mp3","goods":"/games/bakery/assets/goods.webp","guests":"/games/bakery/assets/guests.mp3","more":"/games/bakery/assets/more.mp3","mu":"/games/bakery/assets/mu.mp3","props":"/games/bakery/assets/props.webp","react":"/games/bakery/assets/react.mp3","s0":"/games/bakery/assets/s0.webp","s1":"/games/bakery/assets/s1.webp","s2":"/games/bakery/assets/s2.webp","s3":"/games/bakery/assets/s3.webp","sad2":"/games/bakery/assets/sad2.webp","sad3":"/games/bakery/assets/sad3.webp","vo":"/games/bakery/assets/vo.mp3","yay2":"/games/bakery/assets/yay2.webp","yay3":"/games/bakery/assets/yay3.webp"};
+'use strict';
+const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d'),picker=document.getElementById('song')
+const W=1280,H=720,{sin,cos,PI,abs,min,max,hypot,round,floor}=Math,TAU=2*PI,clamp=(x,a,b)=>min(b,max(a,x)),rng=(a,b)=>a+Math.random()*(b-a)
+const art={},ink='#542b20',paper='#fff5d9',red='#ca4232',mint='#167c6d',gold='#ffbb41',brown='#8e5033'
+const lines=['歡迎光臨！今天想烤點什麼？','先把麵團抓起來，甩出去！','阿肥！你的腳洗了沒啊？','欸！風扇不是這樣用的吧！','巧克力，多淋一點！','哇！滿天都是草莓！','快！趁現在，出爐！','這、這就是本店特色！','什麼？還要一模一樣的？','一模一樣！我怎麼這麼厲害！','再烤一下，就變木炭囉。','收工啦！阿肥，開罐罐！']
+let mode='home',panel='',clock=0,time=0,last=0,areas=[],hover={x:-1,y:-1},drag=null,flour=[],messages=[],talk='',talkT=0,expression=0,saved=true
+
+let custom='',settings=[.48,.95,.88],muted=false
+const key='bakery-v04-live'
+let S
+let ac,buf={},speech=null,track=new Audio(sources.mu),speechClock=-1
+track.loop=true;track.preload='auto'
+function music(){
+ track.muted=muted;track.volume=muted?0:settings[0]*(talkT>0?.35:.69)
+ if(muted||panel==='pause'||document.hidden||!settings[0])track.pause()
+ else if(track.paused)track.play().catch(()=>{})
+}
+function initSound(){
+ if(!ac&&window.AudioContext){
+ ac=new AudioContext()
+ for(let k of ['fx','vo','guests','more','react','mu','events0','events1']){
+ fetch(sources[k]).then(res=>{if(!res.ok)throw Error(sources[k]);return res.arrayBuffer()}).then(raw=>ac.decodeAudioData(raw)).then(data=>{buf[k]=data;if(speechClock>=22&&k==='events'+floor((speechClock-22)/20)&&talkT>2.4)voice(speechClock-22,true);if((k==='vo'&&speechClock>=0&&speechClock<12||k==='more'&&speechClock>=12&&speechClock<22)&&talkT>1.9)speak(speechClock)}).catch(()=>{})
+ }}
+ if(ac?.state==='suspended'&&!panel)ac.resume().catch(()=>{})
+ music()
+}
+function cut(k,offset,len,volume,rate=1){
+ if(!buf[k]||muted||!volume)return
+ let src=ac.createBufferSource(),gain=ac.createGain(),n=ac.currentTime
+ src.buffer=buf[k];src.playbackRate.value=rate
+ gain.gain.value=volume;gain.gain.setValueAtTime(volume,n+len/rate-.04);gain.gain.linearRampToValueAtTime(0,n+len/rate)
+ src.connect(gain).connect(ac.destination);if(recAudio)gain.connect(recAudio);src.start(0,offset,len);return src
+}
+function fx(i,r=1){let [start,duration,v]=[[0,1.8,.53],[1.96,.72,.8],[4,.58,1.25],[6,1.6,1.1],[7.94,1.48,.6],[9.94,1.3,.53],[11.92,1.79,.85],[13.92,.91,.9]][i];cut('fx',start,duration,v*settings[2],r)}
+function speak(i){speech?.stop();speech=i>=12?cut('more',3.6*(i-12),i===17?1.67:3.54,settings[1]):cut('vo',3.3*i,3.17,settings[1]*1.04)}
+function response(i){let [s,t]=[[.36,1.93],[5.02,1.4],[7.48,1.91]][i];cut('react',s,t,settings[2]*.64)}
+function say(i,face=0,force=false){
+ if(!force&&talkT>.18)return
+ talk=lines[i];talkT=i===17?1.82:i>=12?3.56:3.16;expression=face;speechClock=i;speak(i);music()
+}
+function hush(){speech?.stop();talkT=0;speechClock=-1;music()}
+picker.onchange=()=>{let file=picker.files[0];if(!file)return;if(custom)URL.revokeObjectURL(custom);custom=URL.createObjectURL(file);track.src=custom;track.onerror=()=>{if(custom){restore();tip('音檔無法播放，已還原配樂')}};music()}
+function restore(){if(custom)URL.revokeObjectURL(custom);custom='';track.src=sources.mu;picker.value='';music()}
+const atlas=[[7,0,176,189],[198,0,173,189],[385,0,174,189],[10,193,174,176],[189,190,185,179],[378,208,192,150],[13,377,168,185],[183,371,193,190],[391,380,174,181],[21,3,241,293],[287,11,269,284],[8,301,263,256],[284,304,277,252]]
+function local(x,y,ang,fn,sx=1,sy=1){ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.scale(sx,sy);fn();ctx.restore()}
+function sprite(i,x,bottom,h,rotate=0,sx=1,sy=1){
+ let [l,t,w,a]=atlas[i],b=h*w/a
+ local(x,bottom,rotate,()=>{
+  ctx.drawImage(i<9?art.cast:art.props,l*2.2,t*2.2,w*2.2,a*2.2,-b/2,-h,b,h)
+  if(i===0&&clock%3.96>3.82){
+   for(let j of [-1,1])local(b*(j>0?.168:-.064),h*(j>0?-.545:-.529),-.16,()=>{
+   oval(0,0,b*.053,h*.059,'#ffd3a5');path([[-b*.049,0],[0,h*.026,b*.05,0]],null,'#66311f',h*.011)
+   })
+  }
+ },sx,sy)
+}
+function fill(f,stroke,width){if(f){ctx.fillStyle=f;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function oval(x,y,w,h,f,s,b=2,r=0){ctx.beginPath();ctx.ellipse(x,y,max(0,w),max(0,h),r,0,TAU);fill(f,s,b)}
+function box(x,y,w,h,r,f,s,b=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(f,s,b)}
+function path(points,f,s,b=2){ctx.beginPath();for(let p of points){if(p.length===2)ctx.lineTo(...p);if(p.length===4)ctx.quadraticCurveTo(...p);if(p.length===6)ctx.bezierCurveTo(...p)}fill(f,s,b)}
+function text(s,x,y,z,color=ink,align='center',limit=1240,stroke='',w=4){
+ ctx.font='900 '+z+'px "Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans CJK SC",sans-serif';ctx.textAlign=align;ctx.textBaseline='middle'
+ if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.strokeText(s,x,y,limit)}
+ ctx.fillStyle=color;ctx.fillText(s,x,y,limit)
+}
+function shine(x,y,r,c){path([[x,y-r],[x+.13*r,y-.16*r,x+r,y],[x+.13*r,y+.12*r,x,y+r],[x-.13*r,y+.12*r,x-r,y],[x-.13*r,y-.12*r,x,y-r]],c)}
+function shadow(x,y,w){oval(x,y,w,w*.16,'#85332130');oval(x,y,w*.68,w*.1,'#5d2e1328')}
+function plate(x,y,r){
+ shadow(x,y+31*r,149*r)
+ local(x,y,0,()=>{oval(0,9,157,52,'#bf8760',ink,3);oval(0,0,157,52,'#fff7de',ink,3);oval(0,-1,140,42,'#f9ddb0',mint,3);oval(0,1,130,36,'#fff6e0')},r,r)
+}
+function area(x,y,w,h,fn,kind='button'){areas.push({x,y,w,h,fn,kind})}
+function inside(p,a){return p.x>=a.x&&p.x<=a.x+a.w&&p.y>=a.y&&p.y<=a.y+a.h}
+function btn(s,x,y,w,h,fn,c=mint,z=25){
+ let b={x:x-w/2,y:y-h/2,w,h},over=inside(hover,b)
+ area(b.x,b.y,w,h,fn)
+ y-=over?3:0
+ box(b.x,y-h/2+5,w,h,h/2,'#7d3825',ink,3)
+ box(b.x,y-h/2,w,h,h/2,c,ink,3)
+ box(b.x+5,y-h/2+5,w-10,h-10,h/2-5,null,'#ffffff64',1.8)
+ text(s,x,y,z,c===paper||c===gold?ink:'#fff7d7','center',w-16)
+}
+function panelBox(x,y,w,h){
+ box(x,y+9,w,h,30,'#63271468');box(x,y,w,h,30,paper,ink,4)
+ ctx.setLineDash([7,7]);box(x+10,y+10,w-20,h-20,23,null,'#d69c65',2);ctx.setLineDash([])
+}
+function pill(s,x,y,w,c=ink,z=21,h=39){
+ box(x-w/2,y-h/2,w,h,h/2,c);text(s,x,y,z,c===paper||c===gold?ink:paper,'center',w-14)
+}
+function paw(x,y,r,c){
+ local(x,y,-.18,()=>{oval(0,6,14,10,c);for(let i=-1;i<=1;i++)oval(i*11,-10+abs(i)*4,4.6,6,c,null,0,i*.3)},r,r)
+}
+function berry(x,y,r,a=0){
+ local(x,y,a,()=>{
+ path([[-17,-3],[-20,-21,16,-25,17,-7],[19,3,5,22,0,21],[-5,22,-17,6,-17,-3]],'#ed4235','#782820',2)
+ oval(-8,-6,5,7,'#ff8265');for(let i=-1;i<=1;i++){oval(7*i,-3,1,2,'#ffd270');oval(5*i,6,1,2,'#ffd270')}
+ path([[-16,-17],[-7,-18],[-4,-26],[1,-20],[12,-24],[8,-18],[16,-14],[5,-12],[-1,-7],[-4,-14],[-16,-17]],'#759947','#485222',1.7)
+ },r,r)
+}
+function bun(x,y,r,m,heat=0,ang=0,sx=1,sy=1){
+ local(x,y,ang,()=>{
+ let cols=heat===3?['#a06b48','#713424','#3f2018']:heat===2?['#ffdf88','#ef8e30','#af4720']:heat===1?['#fff0b4','#ffca68','#cd7329']:['#fff9dc','#ffe6ab','#d99854']
+ let grad=ctx.createRadialGradient(-24,-35,6,-7,-23,94)
+ cols.forEach((c,i)=>grad.addColorStop(i*.5,c))
+ if(m&2)for(let k of [-1,1])oval(k*54,-37,24,23,cols[1],ink,3)
+ oval(0,0,83,65,grad,ink,3.6)
+ oval(-39,-39,20,6,'#fff6bc99',null,0,-.5)
+ if(m&1){
+ ctx.beginPath()
+ for(let i=0;i<149;i++){let q=i*.134;ctx.lineTo(q*3.57*cos(q),q*2.6*sin(q)-6)}
+ fill(null,'#a34721',7);fill(null,'#ffe59c',3)
+ }
+ if(m&4){path([[-78,-16],[-69,-79,55,-86,79,-15],[72,7,64,-17,59,3],[52,31,39,16,39,4],[36,-21,20,-3,11,-9],[-6,-22,-19,6,-36,-5],[-49,-18,-55,7,-69,2],[-77,0,-80,-10,-78,-16]],'#683726','#411e19',3);oval(-36,-43,19,5,'#ad6450',null,0,-.37);oval(-12,-50,5,3,'#db9171')}
+ if(m&2){paw(0,-19,1.35,m&4?'#ffcd98':'#aa542b')}
+ if(m&8)for(let i=-1;i<=1;i++)berry(i*32,-51+abs(i)*8,i?.76:.97,i*.48)
+ for(let i of [-1,1]){oval(i*24,18,5,sin(clock*1.61)>.996?1:6,heat===3?paper:ink);oval(i*38,24,9,4,'#f78064bf')}
+ path([[-10,24],[-6,32,0,24],[6,32,10,24]],null,heat===3?paper:ink,3)
+ },r*sx,r*sy)
+}
+const names=['白白小胖包','風車捲捲包','阿肥蓋章包','龍捲貓掌包','濃可可小胖包','可可颱風眼','黑糖肉球包','黑森林龍捲貓','莓有煩惱包','草莓小旋風','莓事踩兩腳','草莓旋風喵','草莓巧克力山','莓好巧旋風','莓想到是貓','阿肥宇宙大爆炸']
+function notice(s){messages.push({s,x:640,y:469,ttl:1.6,max:1.6,c:ink})}
+function msg(s,x,y,c=red){messages.push({s,x:clamp(x,147,1120),y,ttl:1.25,max:1.25,c})}
+function burst(x,y,n,c='#fff4ce',type=0){
+ for(let i=0;i<n;i++)flour.push({x,y,vx:rng(-233,233),vy:rng(-383,-55),ttl:rng(.46,1.06),r:rng(4,13),c:i%4?c:'#fff8cb',type:i%4?type:1})
+}
+function deco(){
+ ctx.drawImage(art.bakery,0,0,W,H)
+ let gradient=ctx.createLinearGradient(0,316,0,720)
+ gradient.addColorStop(0,'#ffefbc08');gradient.addColorStop(.67,'#fff5ba22');gradient.addColorStop(1,'#ae351138')
+ ctx.fillStyle=gradient;ctx.fillRect(0,316,W,404)
+ for(let i=0;i<32;i++){
+ let x=300+(i*181)%621+sin(clock*.7+i)*40,y=348-(clock*13+i*123)%363
+ oval(x,y,2+i%3,2+i%3,'#fffbd481')
+ }
+ for(let i=0;i<3;i++)steam(827+10*i,302,clock+i*.79,.57)
+}
+function steam(x,y,t,r){
+ let p=t*.53%1;ctx.save();ctx.globalAlpha=sin(p*PI)*.52
+ local(x+sin(t*4)*6,y-p*116*r,.1,()=>{path([[0,0],[20,-22,-27,-36,0,-62]],null,'#fffbe5',7)},r,r)
+ ctx.restore()
+}
+function shade(col='#3c1c1888'){ctx.fillStyle=col;ctx.fillRect(0,0,W,H)}
+function full(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>notice('裝置不支援全螢幕'))}catch{notice('請橫放裝置遊玩')}}
+function title(){
+ local(652,130+sin(clock*1.7)*4,-.038,()=>{
+ let s='這是本店特色！'
+ for(let layer=0;layer<3;layer++)for(let i=0;i<s.length;i++){
+ let x=(i-3)*104,y=x*x*.00034
+ local(x,y,0.065*sin(i*7+clock*1.7)+x*.0005,()=>{
+ let f=i<2?'#ffbb40':i<4?'#fff4ca':'#ff6546'
+ text(s[i],0,layer===2?0:10,112,layer===2?f:ink,'center',121,layer===0?paper:ink,[30,19,11][layer])
+ })
+ }
+ })
+ pill(S.name,640,268,332,red,26,50);shine(514,268,11,paper);shine(766,268,11,paper)
+ for(let i=0;i<6;i++)shine(i%2?895+i*14:405-i*14,230+i*12,9+4*sin(clock*4+i),paper)
+}
+function homeDraw(){
+ shadow(220,494,164);shadow(1062,511,166)
+ sprite(0,188,506,316,.04+sin(clock*2)*.012,1,1+.017*sin(clock*3))
+ sprite(floor(clock/4)%3===2?4:3,1064,512,286,-.07+sin(clock*2.6)*.022,1,1+.025*sin(clock*3))
+ title()
+ for(let i=-1;i<2;i++){
+ let x=640+i*181,y=485-abs(i)*33
+ plate(x,y,.82);artBun([0,12,23][i+1],x,y-68+sin(clock*3+i)*4,174,i*.11)
+ }
+ for(let i=0;i<6;i++)steam(623+i*18,394,clock+i*.6,.56)
+ for(let i=0;i<6;i++)shine(357+i*117,398+cos(i*2.5)*55,8+6*sin(clock*4+i),paper)
+ for(let [n,l] of ['故事開店','自由破壞','地獄營業','雙人合作','每日同題'].entries())btn((n===0||n===3)&&S.pending?.style===n?'繼續營業':n===0&&S.day>1?'第 '+S.day+' 天':l,202+n*219,592,199,67,()=>launch(n),n===0?red:n===2?'#9b4e33':mint,26)
+ ;['烘焙商店','手作試賣','自創練習','圖鑑','員工','店鋪','市集','客人','動態'].forEach((s,i)=>btn(s,[125,290,453,596,708,820,932,1044,1156][i],673,i<3?154:103,49,()=>i===0?storeOpen():i<3?labStart(i===1):open(s),i===0?mint:i===1?red:i===2?gold:paper,21))
+ btn('玩法',78,46,111,48,()=>open('玩法'),paper,21);btn('聲音',1190,46,115,48,()=>open('sound'),paper,21)
+ pill('Lv.'+level()+'  $'+S.money,228,46,165,ink,19)
+ btn('存檔 / 讀檔',856,46,176,48,()=>open('存讀'),red,19);btn('全螢幕',1050,46,120,47,full,mint,19)
+}
+lines.push(...["等一下！那個不能吃啊！","阿肥！你吃掉了三天的營業額！","不要慌！這是本店特色！","奶奶留給我的店，就剩三百塊了。","天啊！奶油飛到天花板了！","快拿盤子！","阿肥，拜託，起來上班了啦！","怎麼辦，整條街都在排隊耶！","店要倒了啦！嗚……","我們真的，蓋了一座麵包樂園！"])
+const patrons='健身教練 吸血鬼 恐龍 富豪 魔法師 社恐幽靈 時間旅人 螞蟻女王 美食網紅 奧客阿姨 太空人 狐狸學生 奶油王子 小藍龍 釣魚伯 見習魔女 浣熊偵探 海盜船長 熊木匠 女忍者 爵士樂手 森林精靈 郵差鴿 甜點小丑 綿羊小姐 海象船長 美人魚 小提琴家 檸檬機器人 無尾熊老師 消防隊長 獸醫 壽司狸 田徑兔 外星寶寶 田園龜 栗子精 鼴鼠博士 皇后 青蛙王子 小蜜蜂 雪人 圖書館員 龐克刺蝟 美食評論家 隔壁間諜 探險家 新娘 哈士奇飛行員 鼠王'.split(' ')
+const requests='麵包不要澱粉！多加蛋。|大蒜不要蒜，給我暗黑可可。|我要跟媽媽一樣大的！|最貴那款，別找錢。|我要會飛的麵包。|不要看我，我自己拿。|明天才出爐的，今天取。|切成一萬粒麵包屑。|等一下！我要重拍開場。|上次的掌紋不是這樣！|低重力早餐，拜託！|我只夠買半個。|皇家下午茶要有鮮奶油。|再烤焦一點就好。|釣不到魚，來點起司。|可不可以加點閃電？|我要有嫌疑犯的掌印。|把我的金幣藏在裡面。|敲扁了才放得進抽屜。|切兩半，分身也要吃。|來一份即興的！|草莓是森林的寶石。|一份可以塞進信箱的。|請讓它飛過我的頭頂。|奶油要像我的瀏海。|航海需要維他命莓。|要有海浪的形狀。|我想吃一顆休止符。|精準復刻，誤差要小。|我會替你打分數。|拜託不要烤成炭！|我想看阿肥的腳。|我要一顆蛋壽司。|跑完百米，我要加蛋！|帶我看看地球的風扇。|別急，慢慢烤。|來點土色的巧克力。|我的放大鏡準備好了。|多放幾顆紅寶石！|給我一個香吻形狀的。|我要採蜜，順便買奶油。|幫我冰一下再送來。|請安靜地蓋一個章。|要有刺，越捲越好。|每一步我都會記下。|可以抄一下配方嗎？|這是第幾次環遊世界？|白色奶油配我的頭紗。|飛高點！再高一點！|把起司交出來！'.split('|')
+const staff='橘貓阿肥 企鵝小冰 倉鼠麻糬 柴犬旺財 鴨子董事長 懶兔 章魚師傅 母雞太太 熊貓保全 幽靈奶奶'.split(' '),perks=['蓋掌印、偷吃奶油，睡著要拿玩具逗','冰鎮麵團，連倉鼠的存糧也會凍住','搬來起司，隔次會偷偷藏進嘴裡','攔截飛行麵團，點牠才放手，還會追貓','招攬客人，印章常蓋到麵包上','等五秒完成精緻裱花','八手齊開，緊張時攪拌機暴走','幫忙孵麵包和備蛋，敲蛋會追人','逮老鼠，偶爾打盹','幫忙補配料，晚班偶爾偷偷改食譜']
+const tags=['風切','貓掌','可可','草莓','奶油','雞蛋','起司','冰鎮','門夾','環遊','落地三次','雷擊','天降奶油','雞孵','噴嚏','斷裂','接盤','蓋章','壓扁','暴漲','黑洞','跑腿','星際','幽靈','搖烤','防鼠','麵粉','停電','撞鐘','特急']
+const how=['把麵團撞向風扇中心','把醒著的阿肥拖到麵團上','碰巧克力碗','碰草莓碗，或接住草莓','點擠花袋，接住奶油','把雞蛋扔到麵團上','把起司拖到麵團','碰打開的冰箱','麵團放在冰箱門前，再關門','開工具箱叫掃地機器人','讓麵團從桌邊掉下三次','暴風雨時留在桌面','把麵團或盤子移到奶油下方','請母雞太太幫忙','沾可可後拍麵粉袋','拉住麵團邊緣往外扯','用平底鍋或盤子接食物','請董事長蓋章','拍麵團三下或讓貓坐上去','遇到發酵暴走','黑洞吸走麵團','追上逃跑的麵團','外星人來訪','讓奶奶來幫忙','烘烤時左右搖烤箱','用麵團擊退老鼠','打破麵粉袋','停電時揉麵','讓麵團撞三次牆','地獄模式快速交貨']
+const events='老鼠偷起司 貓咪突襲 麵粉袋破裂 小孩衝進店 奶油袋爆炸 外送拿錯貨 全店停電 地震 暴風雨 評論家暗訪 間諜偷拍 員工罷工 外星人光臨 巨貓掀屋頂 發酵失控 奶奶回店 麵包出逃 冰箱黑洞'.split(' ')
+const stages=['路邊攤','巷口小店','人氣甜點店','網紅排隊名店','烘焙工坊','百貨旗艦店','麵包主題樂園','宇宙連鎖店'],limits=[1,5,10,15,20,30,40,50]
+const modes=['故事開店','自由破壞','地獄營業','雙人合作','每日同題','好友復刻']
+const combos=[16,4,8,64,1,2,5,8,10,2,1,8,16,4,64,4,2,64,1,5,8,8,2,12,16,8,1,4,5,2,8,2,32,32,1,64,4,12,8,16,16,128,2,1,6,4,8,16,1,64]
+let style=0,G=null,R=null,guestId=8,orders=[],target=null,speed=1,holds=new Map(),page=0,index=0,info='',toastT=0,menuTab=0,hell=0,total=0,team=0,reel=[],record=[],eventAt=-10,recPos=0,zoom=false,recTitle='',movie=null,focus=null,player2={x:812,y:548},pass=null,stageTime=0
+const has=(i)=>!!(G.mask&2**i), count=m=>tags.filter((_,i)=>m>>i&1).length,words=m=>tags.filter((_,i)=>m>>i&1).join(' · ')||'原味'
+const contract=(id)=>({id,mask:quests[id][0],desc:quests[id][1],qty:1,temp:id===13?3:2,need:id===9?98:id===28?94:70+id%5*4})
+const level=()=>min(50,1+floor(S.xp/100)),rank=()=>limits.filter(x=>level()>=x).length-1,unlocked=i=>style===1||S.staff.includes(i),hasItem=i=>S.owned.includes(i),story=()=>style===0||style===3
+function today(){return new Date().toISOString().slice(0,10)}
+function tip(s){info=s;toastT=2.7}
+function distance(a,b){return hypot(a.x-b.x,a.y-b.y)}
+function earned(){return style===1?0:S.money}
+function open(p){holds.clear();drag=null;panel=p;page=index=menuTab=0;toastT=0;if(p==='市集')marketLoad();if(p==='pause'){if(used()&&!demoReaction)save();ac?.suspend();music()}}
+function closePanel(){panel='';toastT=0;ac?.resume();music()}
+function home(){
+ labLaunch=false;
+ let keep=used()&&inFlight(mode)&&!demoReaction
+ if(keep)S.pending=clone(resumeData().run)
+ holds.clear();panel='';ac?.resume();mode='home';flour=[];messages=[];track.playbackRate=1;hush();movie?.stop();if(keep)save()}
+function roll(a){return a[floor(rng(0,a.length))]}
+function launch(i,goal){
+ if(i===0||i===3){
+  if(S.closed)return bankrupt()
+  if(S.pending){
+   let run=S.pending;delete S.pending
+   if(run.style!==i){run.style=i;run.team=0}
+   return restoreGame({...resumeData(),run})
+  }
+  if(!S.named){newStyle=i;mode='name';time=0;panel='';return}
+  if(!canBake())return bankrupt()
+ }
+ labLaunch=false;style=i;hell=90;total=team=0;orders=[];pass=goal;time=0;hush()
+ if(i===3){mode='brief';return}
+ if(story()&&S.day===1){mode='intro';say(15,0,true);return}
+ if(story()&&S.orders.length){mode='queue';say(19,1,true);return}
+ if(i===3||i===2||i===4){mode='brief';return}
+ startDay()
+}
+function nextOrder(){
+ if(story()&&S.day===1)return null
+ if(story()&&S.orders.length)return S.orders[0]
+ if(story()&&S.day%2===0)return dailyBook((2+floor((S.day-2)/2))%book.length)
+ if(style===1)return null
+ if(style===5)return pass
+ if(style===4){let id=floor(Date.parse(today())/86400000)%50;return {id,mask:[35,14,97,7,37,98,74][floor(Date.parse(today())/86400000)%7],need:100,qty:1,temp:2}}
+ let id=style===2?floor(rng(0,50)):(S.day*17+1)%50
+ return contract(id)
+}
+function startDay(){
+ let before=S.money;if(!buyBase())return false
+ drag=null;info='';toastT=0
+ panel='';mode='play';time=0;holds.clear();flour=[];messages=[];reel=[];record=[];eventAt=-10
+ target=nextOrder();guestId=target?.id??8;team=0
+ S.guests=[...new Set([...S.guests,guestId])]
+ G={mixIn:[],spent:before-S.money,crafted:null,plan:null,form:0,t:0,star:false,long:0,nap:13,film:0,spray:0,mask:0,log:[],paws:0,drops:0,km:0,walls:0,flat:0,peak:24,twist:0,size:1,wait:0,fan:0,mix:0,chill:0,cat:0,fridge:false,dark:0,shake:0,rain:0,walk:0,big:0,void:0,scare:0,egg:0,mice:0,cream:0,toss:0,cry:0,at:12,stolen:false,bonus:0,alert:0,staff:-1,chain:-1,chainDone:false,storm:0,fly:0,driver:0,pose:0,lap:0,drone:0,pan:0,friend:0,flatAnim:0,bake:0,heat:24,oven:0,turn:0,caught:0,twirl:0,pet:0,sleep:story()&&S.day>1||style===1,objects:[],dropsIn:[],cool:{},hold:0,delivery:false,pack:0,active:0,crowd:0,shadow:0,loop:0,staffT:0,break:0,throw:0,person:0}
+ let spots=[[613,492,72],[216,422,66],[109,522,53],[809,546,77],[1090,541,68],[375,522,36],[994,426,44],[1190,454,42],[166,594,30]]
+ G.objects=spots.map(([x,y,r],i)=>({x,y,r,i,vx:0,vy:0,a:0,z:0,vz:0,hx:x,hy:y,cool:0}))
+ G.device=[[92,294,83],[322,300,85],[485,309,69],[772,305,73],[966,264,85],[1155,275,102]]
+ if(style===4)G.at=9999
+ G.p1=G.p2=G.cloth=G.catLock=G.peek=G.run=G.tipover=G.chase=G.dog=G.oct=G.grow=G.driver=G.guard=G.hen=0;G.contact=false;G.pattern=0;G.cooldown=0;G.ticket=false;G.stuck=0;G.mini=0;player2={x:809,y:545};fx(0);say(G.sleep&&target?.mask&2?18:target&&target.qty>1?8:0,0,true)
+ if(story()&&S.day===1)G.at=30
+ if(style===2)G.at=5
+ if(guestId===34)G.bonus=2
+ if(style===4){G.pattern=1;G.sleep=false;G.nap=999999}
+ if(story()&&level()>=5)G.eggStock=1
+ if(story()&&level()>=15&&target?.qty>4)G.driver=4
+ if(story()&&level()>=30)G.crowd=7; if(target?.recipe!=null){G.at=46;G.quiet=true} if(used())save();return true
+}
+function add(i,what=tags[i],already=false){
+ if(has(i))return true
+ let k=costs[i]
+ if(k!==undefined&&!already){
+  if(!take([k],pantry[k]))return false
+  if(!G.mixIn.includes(k))G.mixIn.push(k)
+ }
+ if(G.plan!=null&&k!==undefined&&!book[G.plan][1].includes(k)){G.plan=null;G.crafted=null;G.form=0;tip('配料改變了，現在是你的創意配方！')}
+ G.mask|=2**i;log(what);let d=G.objects[0];msg(what,d.x,d.y-70,i%2?red:mint);burst(d.x,d.y,9,i%2?gold:paper,1);fx(2,1.2);return true
+}
+function log(s){G.log.push([round(G.t*10)/10,s]);if(G.log.length>75)G.log.shift();eventAt=G.t}
+function place(o,x,y,vx=0,vy=0){Object.assign(o,{x,y,vx,vy,z:0,vz:0})}
+function atHome(o){place(o,o.hx,o.hy)}
+function held(o){return [...holds.values()].some(h=>h.o===o)}
+function toss(o,vx,vy,vz=230){o.vx=vx;o.vy=vy;o.vz=vz;o.z=max(o.z,2)}
+function spawn(i,x,y,vx=0,vy=0){G.dropsIn.push({i,x,y,vx,vy,ttl:6})}
+function spill(n=9){
+ let a=G.objects[2];fx(3)
+ for(let j=0;j<n;j++)spawn(0,a.x,a.y-24,rng(20,360),-rng(735,894))
+}
+function cascade(){
+ if(G.chain>=0)return
+ if(!take([],"攪拌耗材",2))return
+ G.chain=0;G.chainDone=true;G.sleep=false;G.pet=0;G.cat=1.7;log('阿肥撲向攪拌機');fx(1);say(16,1,true);return true
+}
+function markPaw(sit=false){
+ if(G.sleep){tip('阿肥睡著了。點「工具箱」選罐頭、毛線球或雷射筆。');return}
+ if(G.catLock>0){if(sit&&G.flat<3){G.flat=3;add(18,'貓坐扁麵團')}return}
+ G.catLock=.55;G.paws++;add(1);if(G.paws>1)log('第 '+G.paws+' 個掌印')
+ G.flatAnim=.45;if(sit){G.flat=3;add(18,'貓坐扁麵團')}
+ fx(1);say(2,1);burst(G.objects[0].x,G.objects[0].y,14,gold,3)
+}
+function smashEgg(x,y){
+ const o=G.objects[5];if(o.cool>0)return
+ o.cool=G.egg>0?.3:G.eggStock?1:2;burst(x,y,22,'#ffb723');fx(3);if(distance({x,y},G.objects[0])<146&&!has(5))add(5);else if(take([4],"摔破的蛋"))msg('蛋碎了！',x,y,red)
+ log('敲破雞蛋');atHome(o);if(G.staff===7){G.hen=4;tip('母雞太太追來了！')}
+}
+function tear(){
+ if(G.objects.length>11)return
+ let d=G.objects[0];soundFX(13);G.size=.82;add(15,'麵團拉斷了！');burst(d.x,d.y,16);fx(2,.6)
+ G.objects.push({...d,r:34,i:G.objects.length,vx:rng(-460,460),vy:250,z:25,vz:240,cool:.6})
+}
+function tapItem(i){
+ let o=G.objects[i],d=G.objects[0]
+ if(i===0&&formStep())return
+ if(i===0){G.flat++;G.flatAnim=.36;if(G.flat>=3)add(18);fx(2,.8);burst(o.x,o.y+22,12);if(G.dark)add(27);if(G.dog){G.dog=0;tip('旺財放開了！')}}
+ if(i===1){if(G.sleep){open('工具');return}G.cat=1.2;place(o,d.x+40,d.y-25);markPaw(true);G.contact=true;G.sitting=.92;G.pet=0}
+ if(i===2){if(!G.chainDone)cascade();else if(target&&target.mask&16&&!(target.mask&4096))add(4);else{if(G.chain<0)add(4);spill(5)}}
+ if(i===3||i===4){if(G.chain>=0){tip('按住拖曳！紅圈是草莓，白圈是奶油。')}else{place(o,d.x,d.y+48);tip('接住掉落食材，就會加到麵團上。')}}
+ if(i===5)smashEgg(d.x,d.y)
+ if(i===6){add(6);fx(2)}
+ if(i===7){burst(o.x,o.y,60);add(26);if(has(2))add(14,'巧克力噴嚏');G.cry=1;fx(3)}
+ if(i===8)wake(0)
+ if(i>8){G.size=1;o.cool=999;tip('麵團揉回去了，保留斷裂紀錄。')}
+}
+function wake(i){
+ if(!take(i===0?[23]:[],['貓罐頭','毛線球','雷射筆'][i],[0,2,1][i]))return
+ let cat=G.objects[1];G.sleep=false;G.pet=2;G.lure=i;fx(7);G.scare=.55
+ place(cat,361,449);log(['罐頭叫醒阿肥','追毛線球','追雷射光'][i])
+ tip('阿肥醒啦！把牠拖到麵團上，或點牠坐下。')
+}
+function machine(i){
+ if(G.dark&&i!==4){tip('停電中！先揉麵或等電力恢復。');return}
+ const d=G.objects[0]
+ if([0,4].includes(i)&&!(i===0&&G.fan||i===4&&G.fridge)&&!take([],toolNames[i]+'電費',[1,2,0,0,1][i]))return
+ if(i===0){G.fan=G.fan>0?0:4;fx(3,.78);if(G.fan)tip('風往右吹！把麵團或雞蛋放到風扇口。')}
+ if(i===1){if(G.chain<0&&cascade())G.mix=4}
+ if(i===2||i===3){if(has(i)){tip('已經加過了！想換配方可以按重揉。');return}if(add(i))say(i+2,2)}
+ if(i===4){G.fridge=!G.fridge;fx(4);if(distance(d,{x:967,y:290})<153){add(G.fridge?7:8);if(!G.fridge)place(d,774,465)}else tip(G.fridge?'把麵團放進去，再點冰箱門夾一下！':'冰箱關上了。')}
+ if(i===5)oven()
+}
+function doStaff(i){
+ if((!activeHelper(i)&&!(i===9&&G.active===15))||G.break>0)return tip(G.break>0?'員工罷工中':'先到員工頁招募。')
+ if(!take([],staff[i]+'出勤',i?4:1))return;G.staff=i;G.staffT=4
+ let d=G.objects[0]
+ if(i===0)tapItem(1)
+ if(i===1){add(7);G.chill=4;if(G.hidden){G.hidden=false;add(6);tip('倉鼠的起司被凍住了！')}}
+ if(i===2){G.hidden=!G.hidden;if(G.hidden){G.objects[6].cool=4;tip('麻糬把起司藏在臉頰裡！')}else add(6)}
+ if(i===3){G.dog=3;G.cat=1;G.chase=3;cut('guests',0,1.83,.39*settings[2]);place(G.objects[1],308,379);G.run=3;tapItem(7);tip('旺財叼住了！點麵團讓牠放手。')}
+ if(i===4){G.bonus=3;add(17);G.crowd=6}
+ if(i===5){G.wait=5;G.staffT=5;tip('等五秒，懶兔正在慢慢擠花。')}
+ if(i===6){G.oct=3;G.staffT=4;G.sleep=false;G.mini=3;markPaw();G.mix=3;G.fan=2;add(2);add(3);spill(6);G.shake=.69;G.cat=2;G.egg=1;G.fridge=true;G.chill=1;G.drone=1;G.objects[5].cool=0}
+ if(i===7){G.objects[5].cool=0;G.egg=6;add(13)}
+ if(i===8){G.guard=4;if(G.mice>0){G.mice=0;add(25)}else tip('保全睡著了……')}
+ if(i===9){add(23);if(target&&G.t>30){target={...target,mask:target.mask^8};tip('奶奶把草莓那一行改掉了！')}else if(target){let k=tags.findIndex((_,n)=>target.mask>>n&1&&!has(n));if(k>=0)add(k)}}
+}
+function disaster(i){
+ if([0,6,7,12].includes(i))voice(({0:34,6:31,7:32,12:33})[i],true)
+ G.active=i;G.alert=3;if([4,7,13,17].includes(i))response(2);log(events[i]);fx(4,1.25);let d=G.objects[0]
+ if(i===0)G.mice=7
+ if(i===1){G.sleep=false;tapItem(1);if(has(4)){loseTopping(4);G.star=false;G.caught&=2;G.cry=2;G.furtive=2;say(13,1,true)}}
+ if(i===2)tapItem(7)
+ if(i===3){G.person=3;G.objects.slice(4,8).forEach(o=>toss(o,-420,120))}
+ if(i===4){G.cream=2;spill(24)}
+ if(i===5){G.delivery=true;G.driver=4;if(target)target={...target,mask:target.mask^4};tip('外送員調錯單！確認最新訂單。')}
+ if(i===6){if(hasItem(1)&&!traceEvent(i))tip('備用電池接手，燈又亮了！');else G.dark=4}
+ if(i===7){G.shake=2;G.objects.forEach(o=>toss(o,rng(-550,550),560,360))}
+ if(i===8){G.rain=5;G.person=3;G.storm=1;add(11);G.fan=3}
+ if(i===9){guestId=44;S.guests=[...new Set([...S.guests,44])];G.critic=true;G.bonus=4}
+ if(i===10){G.person=4;G.spy=4;G.leak=true}
+ if(i===11)G.break=6
+ if(i===12){guestId=34;S.guests=[...new Set([...S.guests,34])];G.fly=6;add(22)}
+ if(i===13){G.big=5;G.sleep=false;markPaw(true);G.shake=1}
+ if(i===14){G.size=1.8;add(19);G.grow=5}
+ if(i===15)doStaff(9)
+ if(i===16){G.walk=6;add(21);say(12,1,true)}
+ if(i===17){G.void=5;G.fridge=true}
+}
+function knock(){
+ G.cloth=1.1;log('桌布抽走了！');fx(4);G.objects.forEach(o=>{if(!held(o))toss(o,rng(-440,440),835,196)})
+}
+function drop(o){
+ if(o.i===5)return smashEgg(o.x,o.y)
+ if(o.i===0){G.drops++;log('掉到地上 ×'+G.drops);if(G.drops>=3)add(10);msg('落地 '+G.drops+' 次',o.x,575)}
+ burst(o.x,605,11);fx(2,.8);atHome(o);o.vz=260
+}
+function lifted(o){
+ return held(o)||G.t-o.hand<.53||style===3&&o.i===4&&team&&!G.p2&&(keys.w||keys.a||keys.s||keys.d)
+}
+function receive(i,caught){
+ if(!add(i?3:4))return
+ if(!i)add(12)
+ if(caught){G.caught|=1<<i;add(16);if(G.caught===3&&!G.star){G.star=true;log('草莓流星雨');burst(633,286,46,gold,1);tip('傳說！奶油和草莓都接到了！');fx(0)}}
+}
+const body=o=>({x:o.x,y:o.y-o.z})
+function touch(d,i){
+ if(G.cool[i]>0)return
+ G.cool[i]=.95
+ if(i===0){if(!G.fan&&!has(0)&&!take([],'風扇電費',1))return;add(0);G.fan=2;say(3,1);G.twirl=1;G.twist=1;fx(3,.74);if(!held(d))toss(d,755,231,192)}
+ if(i===1){G.mix=3;G.twirl=.64;if(!G.chainDone)cascade()}
+ if(i===2||i===3){if(!add(i))return;say(i+2,2)}
+ if(i===4&&G.fridge){add(7);G.chill=2}
+}
+function dynamics(dt){
+ let d=G.objects[0],cat=G.objects[1]
+ for(let k in G.cool)G.cool[k]-=dt
+ let wallClock=G.t
+ if(G.chain>=0){
+ let a=G.chain;G.chain+=dt
+ if(a<.9&&!held(cat))place(cat,216+116*a,422-106*a-67*sin(a*PI))
+ if(a<.89&&G.chain>=.89){G.mix=4.1;G.shake=.39;fx(4);log('攪拌機暴走');spill(8)}
+ if(a<1.25&&G.chain>=1.25){cut('guests',0,1.92,.44*settings[2]);G.chase=3;burst(330,231,40);if(!held(cat))toss(cat,-142,259)}
+ if(a<2.63&&G.chain>=2.63){log('旺財撞翻草莓');G.tipover=3;fx(3);G.callPlate=G.t+.94}
+ if(a>1.2&&a<6.85&&G.t>=G.loop){
+ let n=a>2.68&&G.wave%2!==1?1:0
+ G.wave=(G.wave||0)+1
+ let x=n?772:322,goalX=620+sin(a*2.16)*262
+ spawn(n,x,220,(goalX-x)*.61,-555);G.loop=G.t+.255
+ }
+ if(a>9.8){G.chain=-1;G.loop=0;G.wave=0;if(!G.star)tip('點攪拌機可以重新挑戰接盤！')}
+ }
+ if(G.callPlate&&G.t>=G.callPlate){say(17,1,true);G.callPlate=0}
+ if(G.run>0&&!held(cat))place(cat,362+255*(3-G.run),404-94*abs(sin(G.run*7)))
+ if(G.sitting>0&&!held(cat)&&G.sitting<=dt){toss(cat,-678,-141,311)}
+ if(G.sitting>0)G.sitting-=dt
+ if(distance(cat,d)>110)G.contact=false
+ if(G.grow>0){for(let o of G.objects.slice(5,8))if(o.cool<=0){o.x+=(d.x-o.x)*1.15*dt;o.y+=(d.y-o.y)*1.15*dt;if(distance(d,o)<117){add([5,6,26][o.i-5]);o.cool=3}}}
+ if(G.cream>0&&Math.random()<dt*5)spill(2)
+ if(G.void>0){
+ d.x+=(956-d.x)*dt*2;d.y+=(258-d.y)*dt*2
+ if(distance(d,{x:956,y:258})<110){add(20);G.void=0;toss(d,-648,356)}
+ }
+ if(G.walk>0&&!held(d)){d.vx=cos(wallClock*4)*555;d.vy=sin(wallClock*4)*395}
+ if(G.mice>0){
+ G.mouseX=1190-(7-G.mice)*140
+ if(distance(d,{x:G.mouseX,y:453})<106||G.guard>0){add(25);G.mice=0;fx(7)}
+ else if(G.mice<.18){G.mice=0;if(has(6)){loseTopping(6)};G.objects[6].cool=4;tip('起司被偷走了！')}
+ }
+ if(G.drone>0&&!held(d)){d.x=632+381*cos(G.drone*3);d.y=485+96*sin(G.drone*3);add(9)}
+ if(G.pet>0&&!held(cat)){cat.x=262+90*sin(G.pet*7);cat.y=436+31*cos(G.pet*9)}
+ if(G.dog>0)place(d,690,410)
+ if(G.throwing===0&&d.z>40&&G.staff===3&&G.staffT>0&&!G.dog){G.dog=3;G.throwing=-1;log('旺財凌空接包！');place(d,690,410)}
+ if(G.furtive>0)G.furtive-=dt
+ for(let o of G.objects){
+ let i=o.i,ox=o.x,oy=o.y
+ if(o.cool>0){o.cool-=dt;continue}
+ let h=[...holds.values()].find(h=>h.o===o)
+ if(h){
+ if(i===3||i===4)o.hand=G.t
+ let mx=h.x-h.offX,my=h.y-h.offY
+ if(!i&&h.edge){
+ let a=atan(my-h.ay,mx-h.ax);G.dir=a
+ G.long=min(1.37,hypot(mx-h.ax,my-h.ay)/154)
+ if(G.long>1.24){tear();h.edge=false}
+ else{mx=(mx+h.ax)/2;my=(my+h.ay)/2}
+ }
+ o.vx=clamp((mx-o.x)*20,-2150,2150);o.vy=clamp((my-o.y)*20,-2150,2150);o.vz=o.z=0
+ if(i===2&&G.t>G.spray&&G.chain<0){G.spray=G.t+.23;spawn(0,o.x,o.y-21,rng(-62,62),-812)}
+ if(i===1)G.scare=.35
+ }else{
+ let v=Math.exp(-dt*(o.z>0?.8:3.85))
+ if(G.fan>0&&o.x<768&&o.y<447&&i!==3&&i!==4)o.vx+=dt*(i<2?575:2110)
+ o.vx*=v;o.vy*=v;o.vz-=930*dt;o.z+=o.vz*dt
+ if(o.z<0){o.z=0;if(i===G.throwing)G.throwing=-1;if(o.vz< -111){if(i===5){smashEgg(o.x,o.y);continue}o.vz*=-.33;fx(2,.9)}else o.vz=0}
+ }
+ o.x+=o.vx*dt;o.y+=o.vy*dt
+ if(i===0)G.km+=hypot(o.x-ox,o.y-oy)/100
+ if(o.y>618&&!h&&G.cloth>0){drop(o);continue}
+ if(o.x<48||o.x>1232||o.y<175||o.y>623){
+ if(i===5&&!h){smashEgg(o.x,o.y);continue}
+ if(!i&&!h&&hypot(o.vx,o.vy)>175){G.walls++;if(G.walls===3)add(28);G.flatAnim=.18;fx(2)}
+ if(o.x<48||o.x>1232)o.vx*=-.55
+ if(o.y<175||o.y>623)o.vy*=-.53
+ o.x=clamp(o.x,48,1232);o.y=clamp(o.y,175,623)
+ }
+ if(!h&&o.z>0&&o.vz<0&&(i===0||i===5||i===6)&&G.throwing===i){
+ let rack=G.objects.slice(3,5).find(u=>abs(u.x-o.x)<86&&abs(u.y-o.y+o.z)<42)
+ if(rack){place(o,rack.x,rack.y-32);add(16,'接住飛來的'+bodyNames[i]);G.throwing=-1;if(i===5){add(5);o.cool=2;atHome(o)};continue}
+ }
+ if(i===5&&!h&&o.z>0&&G.objects.some(b=>b!==o&&!b.cool&&distance(body(o),body(b))<54)){smashEgg(o.x,o.y);continue}
+ if(i===0){
+ for(let j=0;j<5;j++){let [x,y,r]=G.device[j];if(o.z<30&&hypot(o.x-x,o.y-y)<r*.85)touch(o,j)}
+ }else if(o.z<60&&distance(o,d)<(o.r+47)*.84){
+ if(i===1&&!G.drone&&!G.contact&&d.z<18&&!G.sleep&&(held(cat)||!held(d)||distance(cat,d)<46)){markPaw(false);G.contact=true}
+ if(i===2&&h)add(4)
+ if(i===5&&!h&&!G.drone)smashEgg(o.x,o.y)
+ if(i===6&&d.z<20&&!G.drone&&(h||distance(d,o)<54))add(6)
+ 
+ if(i>=9&&!h){o.cool=999;G.size=1}
+ }
+ }
+ if(!held(d))G.long*=Math.exp(-dt*11)
+ for(let a of G.dropsIn){
+ a.ttl-=dt;a.vy+=704*dt;a.x+=a.vx*dt;a.y+=a.vy*dt
+ if(a.y<67){a.y=67;a.vy=20;burst(a.x,85,3);a.vx*=.86}
+ if(a.vy>0&&a.y>305){
+ let pan=[G.objects[3],G.objects[4]].find(o=>lifted(o)&&abs(o.x-a.x)<101&&abs(o.y-14-a.y)<39)
+ if(pan||distance(a,d)<83){
+ a.ttl=-1;receive(a.i,!!pan);burst(a.x,a.y,4,a.i?red:paper);fx(2,rng(.92,1.32))
+ }}
+ }
+ G.dropsIn=G.dropsIn.filter(a=>a.y<637&&a.ttl>0)
+}
+const atan=Math.atan2
+function film(){
+ if(G.t<G.film)return
+ G.film=G.t+.065
+ let obs={};for(let k of ['drone','walk','size','dog','long','dir','flatAnim','twirl','grow','scare','cry','big','sleep','cat','pet','lure','rain','fly','crowd','person','spy','tipover','fridge','void','cloth','staffT','staff','oct','driver','mini','hen','mice','mouseX','dark','p1','p2','chill','turn'])obs[k]=G[k]
+ let frame={recipe:validCraft(),t:G.t,at:clock,obs,paws:G.paws,flat:G.flat,star:G.star,mask:G.mask,objects:G.objects.map(o=>[o.x,o.y,o.z,o.cool]),bits:G.dropsIn.map(a=>[a.i,a.x,a.y]),chase:G.chase,cat:G.scare,event:G.log.at(-1)?.[1]||'開店第一甩',mix:G.mix,fan:G.fan}
+ record.push(frame);if(record.length>180)record.shift()
+ if(G.t-eventAt<2.5||eventAt<0||!reel.length)reel=record.slice()
+}
+function update(dt){
+ tickPlus(dt)
+ if(panel){if(panel!=='pause'){clock+=dt;toastT-=dt;if(talkT>0&&(talkT-=dt)<=0){speechClock=-1;music()}}return}
+ clock+=dt;time+=dt;toastT-=dt
+ if(talkT>0){talkT-=dt;if(talkT<=0){speechClock=-1;music()}}
+ flour=flour.filter(a=>{a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=730*dt;return(a.ttl-=dt)>0})
+ messages=messages.filter(a=>(a.ttl-=dt)>0)
+ if(mode==='replay'){recPos+=dt*speed/.065;foley(reel[floor(recPos)]);if(recPos>=reel.length){if(movie){recPos=reel.length-1;if(movie.state==='recording')movie.stop()}else{recPos=0;mode='result'}}return}
+ if(mode!=='play'&&mode!=='bake')return
+ if(mode==='play'&&G.lab){G.t+=dt;tickBench(dt);return}
+ if(style===2){hell-=dt;if(hell<=0){S.hell=max(S.hell,total);mode='over';save();say(total?11:20,0,true);track.playbackRate=1;return}}
+ if(style===3){G.p1=max(0,G.p1-dt);G.p2=max(0,G.p2-dt);G.cooldown=max(0,G.cooldown-dt)
+ let p=G.objects[4];if(!held(p)&&!G.p2){p.x=clamp(p.x+((keys.d?1:0)-(keys.a?1:0))*dt*533,69,1201);p.y=clamp(p.y+((keys.s?1:0)-(keys.w?1:0))*dt*420,360,605)}
+ }
+ if(mode==='bake'){
+ let old=G.oven;G.bake+=dt;G.oven+=dt*(hasItem(0)?.73:1)*(1+.2*sin(G.t+G.bake*4))
+ G.heat=round(60+G.oven*43+sin(G.bake*7)*5);G.peak=max(G.peak,G.heat);G.turn*=Math.exp(-3.5*dt)
+ if(old<1.22&&G.oven>=1.22&&target?.temp!==3){if(S.day%2)voice(7,true);else say(6,0,true)}
+ if(old<2.6&&G.oven>=2.6)fx(0);if(old<5.45&&G.oven>=5.45){if(target?.temp===3)say(6,0,true);else voice(8,true)}
+ if(hasItem(3)&&G.oven>=4&&(!target||!target.temp||target.temp===2)&&!G.manual)finish()
+ else if(G.oven>7.25)finish()
+ return
+ }
+ G.t+=dt
+ if(G.wait>0&&G.wait<=dt){add(4,'懶兔的鮮奶油花');G.bonus+=2;burst(G.objects[0].x,G.objects[0].y,43,paper)}
+ for(let k of ['fan','mix','run','mini','chill','cat','dark','shake','rain','walk','big','void','scare','cream','alert','flatAnim','pet','driver','staffT','break','person','crowd','hen','twirl','catLock','chase','tipover','dog','cloth','spy','oct','guard','fly','grow','cry','drone','mice','wait','egg'])if(G[k]>0)G[k]=max(0,G[k]-dt)
+ if(G.t>G.at&&G.chain<0&&style!==4&&style!==5){
+ let rr=Math.random();disaster((rr>.92?12:rr>.67?6:0)+floor(rng(0,6)))
+ G.at=G.t+(style===2?6:style===1?29:18)
+ }
+ if(style!==4&&style!==5&&G.t>8&&G.t<G.at&&G.t>G.nap&&G.chain<0&&G.staffT<=0&&!G.break&&!held(G.objects[1])){
+ G.nap=G.t+21
+ if(story()&&level()>=10&&S.staff.length>1&&!G.quiet)doStaff(roll(S.staff))
+ else if(!G.sleep&&has(4)&&!G.star){loseTopping(4);G.cry=3;G.sleep=true;G.furtive=3;log('偷吃奶油');say(13,1,true)}
+ }
+ track.playbackRate=custom?1:G.chain>=0||G.alert?1.19:style===2||target?.qty>5?1.11:1
+ dynamics(dt);film()
+}
+function oven(){
+ if(mode!=='play'||panel||G.lab)return
+ if(G.p1>0)return tip('一號還在冰箱裡！')
+ if(G.dark)return tip('停電了！等燈亮再烤。')
+ if(G.plan!=null&&missingFor(G.plan).length)return tip('回麵包圖鑑補上缺料！')
+ if(G.plan!=null&&validCraft()==null)return tip("請完成備料，點三下麵團整形。")
+ if(story()&&S.day===1&&!G.mask&&G.plan==null&&canBake())return tip('先製造一個意外！試試擠花袋。')
+ if(style===3&&!team)return tip('請二號玩家按 E 接單，或點右上「接單」。')
+ film();if(G.t-eventAt<2.5||reel.length<=1)reel=record.slice()
+ if(G.dog>0)return tip('旺財還咬著不放，快點牠！')
+ G.oven=G.bake=0;G.turn=0;drag=null;mode='bake';holds.clear();fx(4);hush();time=0
+}
+function itemName(m,h,p){
+ if(h===3)return '暗黑物質吐司'
+ if(m&524288)return '巨龍發酵堡'
+ if(m===32768)return '分身雙胞胎'
+ if(m===262144)return '拍謝扁扁包'
+ if(m===32)return '蛋白質小胖包'
+ if(m===64)return '偷心起司堡'
+ if(m===131072)return '董事長親簽包'
+ if(m===128)return '冰山小企鵝'
+ if(m===16)return '奶油泡芙雲'
+ if(p)return '草莓流星雨'
+ for(let [mask,n] of [[7,'黑森林龍捲貓掌包'],[4096,'天降鮮奶油'],[1024,'三生三世菠蘿包'],[16384,'滿天星空蛋糕'],[8192,'母愛的溫度'],[2048,'天選之包'],[512,'環遊世界麵包'],[256,'門夾可頌'],[1048576,'黑洞旋渦包'],[2097152,'逃跑的吐司'],[262146,'貓臀奶油包'],[7,'黑森林龍捲貓掌包']])if((m&mask)===mask)return n
+ return (m&128?'冰心':m&64?'起司':m&32?'蛋香':m&16?'奶油':'')+(m===1?'千刀萬剮吐司':names[m&15])
+}
+function finish(){
+ if(mode!=='bake')return
+ if(G.oven<1)return tip('麵包還沒成形！')
+ if(style===2&&G.t<5)add(29);let h=G.oven<2.6?1:G.oven<=5.45?2:3
+ let n=count(G.mask),t=target,base=t?.mask??G.mask
+ let sim=100-round(64*count(base^G.mask)/max(1,count(base|G.mask)))-(h===(t?.temp||2)?0:16)
+ if(style===2&&has(29))sim=100-round(64*count(base^(G.mask^2**29))/max(1,count(base|(G.mask^2**29))))-(h===2?0:16)
+ if(G.critic)sim-=min(15,abs(G.oven-4)*5)|0
+ if(story()&&S.day===1)sim=(G.star?100:has(3)&&has(4)?84:58)-(h===2?0:20)
+ if(t?.desc&&[2,46].includes(guestId)&&(G.mask&base)===base)sim=h===2?100:84
+ if(t?.desc&&guestId===9&&G.paws!==1)sim-=28
+ if(t?.gene)sim-=min(28,abs(t.paws-G.paws)*10+abs(t.drops-G.drops)*9+abs(t.flat-min(G.flat,3))*9+(t.star!==G.star?16:0))
+ let need=G.critic?95:(t?.need??(guestId===9?98:guestId===28?94:70+guestId%5*4))
+ let rec=validCraft()
+ if(t?.recipe!=null)sim=rec===t.recipe&&h===2?100:rec===t.recipe?55:28
+ if(t?.design&&!G.labDone)sim=10
+ if(t?.recipe==null&&t?.gene&&rec!=null)sim-=28
+ sim=clamp(sim,0,100);let good=sim>=need
+ let rare=G.star||(G.mask&7)===7||n>=6||!!(G.mask&0xf03800)
+ let taste=clamp(98-abs(h-2)*32-G.drops*9-max(0,G.paws-2)*3,3,100)
+ let pop=round((395+G.walls*177+n*1035+G.paws*688+G.bonus*1400+(rare?16200:0))*(good?1:.65))
+ let cost=round(35+12*n+G.walls*2+G.bonus*10+(rare?152:0)+(abs(G.oven-4)<.38?20:0))
+ if(style===4&&G.mask===target.mask&&h===2)cost=max(500,cost)
+ if(rec!=null)cost=round((18+book[rec][1].reduce((s,k)=>s+prices[k],0))*1.95);if(!good)cost=round(cost*.72)
+ if(guestId===3&&good)cost+=380
+ R={ingredients:G.mixIn.slice(),recipe:h===2?rec:null,spent:G.spent,brand:S.name,stamp:S.stamp?.slice(),mask:G.mask,paws:G.paws,drops:G.drops,km:+G.km.toFixed(2),walls:G.walls,peak:G.peak,flat:min(3,G.flat),star:!!G.star,temp:h,name:rec!=null&&h!==3?(h===1?"淺烤":"")+book[rec][0]:itemName(G.mask,h,G.star),price:cost,cost,pack:S.logo,log:G.log.slice(),taste,looks:clamp((rec!=null?90:60)+n*6+G.flat*3-(h===3?25:0),12,100),pop,rare:rare?'傳說':n>2?'稀有':'普通',sim,need,good,guestId,settled:false,day:S.day,chain:G.chainDone}
+ if(G.labDone){recordBench();good=R.good}
+ time=0;mode='result';track.playbackRate=1;hush();fx(5);say(!good?7:target?9:14,good?2:1,true)
+ if(good)burst(638,283,48,gold,1)
+ if(!good)response(1);else if(sim===100||!S.log.some(o=>o.mask===R.mask&&o.temp===h))response(0)
+ if(style===2){settle();return};if(used())save()
+}
+function newQueue(r){
+ let qty=clamp(2+floor(r.pop/1350),3,30)
+ let plan=[{id:9,mask:r.mask,qty,need:92,gene:true,temp:r.temp,paws:r.paws,flat:r.flat,drops:r.drops,star:r.star,name:r.name}]
+ if(r.pop>=2300)plan.push({id:8,mask:r.mask|4,qty:ceil2(qty/2),need:79,name:'加可可版'})
+ if(r.paws)plan.push({id:16,mask:r.mask,qty:min(10,qty),need:96,gene:true,paws:2,drops:r.drops,flat:r.flat,star:r.star,temp:r.temp,name:'雙腳限定版'})
+ if(r.pop>=5400)plan.push({id:44,mask:r.mask|2,qty:5,need:90,name:'阿肥親製版'})
+ return plan
+}
+const ceil2=Math.ceil
+function settle(){
+ if(R.settled)return
+ R.settled=true;fx(6);R.sku=R.mask.toString(36).toUpperCase()+'-'+R.temp+R.flat+'-'+R.paws+'-'+R.drops+(R.star?'S':'')
+ let demand=clamp((R.cost*1.45-R.price)/max(1,R.cost*.45),.1,1)
+ let qty=max(1,round((target?.qty||1)*demand*(R.good?1:.26)))
+ if(!R.good)qty=R.recovered?1:0
+ let unit=18+G.mixIn.reduce((s,k)=>s+prices[k],0)+([0,2,4,6][R.pack]||0)
+ let wrap=[0,2,4,6][R.pack]||0
+ if(used()&&qty){
+ if(S.money<wrap){R.pack=0;wrap=0;unit=18+G.mixIn.reduce((s,k)=>s+prices[k],0)}
+ let stock=S.stock.slice(),charge=wrap,actual=1
+ for(;actual<qty;actual++){
+  let use=[0,...G.mixIn],next=wrap
+  for(let k of use)if(!stock[k])next+=prices[k]
+  if(charge+next>S.money)break
+  for(let k of use)if(stock[k])stock[k]--
+  charge+=next
+ }
+ qty=actual;S.stock=stock
+ if(charge)payment(charge,'包裝及加做 '+(qty-1)+' 份');G.spent+=charge
+ }
+ R.spent=G.spent;R.unit=unit
+ R.qty=qty;R.revenue=round(qty*R.price*(hasItem(2)?1.25:1)*(G.leak?.8:1))
+ if(style===2){let recent=R;total+=R.good?R.revenue:0;let summary=R.good?'驗貨成功！ +$'+R.revenue:'客人退貨！再來一單。';startDay();G.justServed=[recent.guestId,recent.good];tip(summary);return}
+ if(R.recipe!=null){R.first=!S.done[R.recipe];S.done[R.recipe]=(S.done[R.recipe]||0)+1;R.sku+='-B'+R.recipe}
+ S.cases[R.guestId]=(S.cases[R.guestId]||0)|(R.good?1:2)
+ let viral=R.pop
+ createSocial(R)
+ if(story()){
+ let oldLevel=level();R.extra=S.built.reduce((a,i)=>a+branches[i][3],0)+(oldLevel>=15?45:oldLevel>=5?12:0)
+ S.money+=R.revenue+R.extra;S.ledger.unshift([S.day,R.name+' ×'+R.qty,R.revenue+R.extra])
+ S.ledger.length=min(45,S.ledger.length);S.xp+=R.good?174:48;S.fans=max(0,S.fans+(R.good?ceil2(R.reach/6):R.recovered?0:-2))
+ if((R.mask&7)===7&&R.temp===2)S.heir=true
+ if(!G.special&&target&&S.orders.length)S.orders.shift()
+ else if(!G.special&&!R.design&&R.good&&R.recipe==null&&G.mixIn.every(i=>Object.values(costs).includes(i)))S.orders=newQueue({...R,pop:min(viral,R.reach*85)})
+ if(S.day===1||S.day===3||S.day===6||S.day===10||S.day===15){S.clues.push(S.day);R.note=true}
+ S.day++;S.feed.unshift(R);S.feed.length=min(30,S.feed.length)
+ }
+ if(style===4){R.challenge=today();R.score=round(R.sim*10+min(300,viral/100));S.daily[today()]=max(S.daily[today()]||0,R.score)}
+ let savedBread={...R};delete savedBread.thread;delete savedBread.answer;S.log.unshift(savedBread);S.log.length=min(S.log.length,350)
+ if(style===3)team=0
+ mode='post';time=0;save()
+ if(used()&&!canBake()){bankrupt();return}
+ if(R.first){voice(17,true);burst(351,196,41,gold,1);soundFX(7)}else if(R.good)voice(used()?(R.revenue>R.spent?39:25):11,true)
+ if(used()&&S.day===16)voice(35,true)
+}
+function tile(k,i,x,y,h,r=0,s=1){
+ let im=art['s'+k],N=k<2?4:5,u=im.width/N,v=im.height/N
+ let off=k===2?[0,82,173,253,336,420]:null
+ let yy=off?off[floor(i/N)]*im.height/420:v*floor(i/N),hh=off?off[floor(i/N)+1]*im.height/420-yy:v
+ local(x,y,r,()=>ctx.drawImage(im,i%N*u+1,yy+1,u-2,hh-2,-h/2,-h/2,h,h),s,1)
+}
+function mascot(i,x,y,h,a=0){
+ if(i===0||i===4)sprite(i?6:3,x,y+h*.5,h,a)
+ else tile(1,[-1,7,0,6,-1,1,3,2,4,5][i],x,y,h,a)
+}
+function customer(i,x,y,h,mood=0){
+ let swing=sin(clock*(1.9+i%9*.19)+i),hop=max(0,sin(clock*(2+i%5)+i*3))
+ let ax=x+cos(clock*3+i)*((i%4)+1)*(mood<0?3:1)
+ let ay=y-hop*(mood>0?22:4+i%9)
+ effect(i,ax,ay,h,mood)
+ if(mood)faceSprite(i,mood>0,ax,ay,h,.045*swing);else tile(2+floor(i/25),i%25,ax,ay,h,swing*(.015+.014*(i%6))+(mood<0?.18:0))
+ ctx.globalAlpha=1
+ if(h>100)autograph(i,ax,ay,h)
+ if(i===9||i===37){let bx=x+sin(clock*2)*h*.3;oval(bx,ay+h*.14,h*.14,h*.14,'#c4eeff80',ink,3);path([[bx+10,ay+h*.23],[bx+29,ay+h*.4]],null,ink,6)}
+ if(i===8&&sin(clock*4)>.92)shine(x+25,ay+26,23,paper)
+ if(mood!==0)text(mood<0?'?!':'♥',x+h*.29,y-h*.48,35,red,'center',60,paper,4)
+}
+function food(x,y,r,b,h=b.temp||0,a=0,wide=1,high=1){
+ if(b.design)return breadArt(b.design,x,y,172*r,h,a)
+ let ix=b.recipe??(b===G?validCraft():null)
+ if(ix!=null&&book[ix]&&h!==3){local(x,y,a,()=>{artBun(ix,0,0,169*r);if(h===1)steam(0,0,clock,.51)},wide,high);return}
+ let m=b.mask,flat=(b.flat||0)*.045
+ local(x,y,a,()=>{
+ if(!b.star)bun(0,0,1,m,h)
+ else{
+ let crust=h===3?'#753a23':h===1?'#ffefcd':'#ffbc63',jam=m&4?'#682c23':'#d54738'
+ box(-81,-40,162,92,19,crust,ink,3)
+ box(-80,-17,160,17,4,paper);box(-80,-4,160,10,2,jam);box(-80,26,160,10,3,paper)
+ for(let j=-3;j<=3;j++)oval(j*22,34,8,6,j%2?jam:'#ffa48d')
+ oval(0,-39,81,24,paper,ink,3)
+ for(let j=-3;j<=3;j++){let yy=-26-abs(j)*3;oval(j*22,yy,14,14+6*cos(j*3),paper);oval(j*22-3,yy-4,7,6,'#ffffff')}
+ for(let j of [-1,1]){oval(j*24,12,4.5,6,ink);oval(j*40,18,8,4,'#f58c69')}
+ path([[-8,17],[0,26,8,17]],null,ink,3)
+ if(m&2)paw(43,-30,.89,brown)
+ }
+ if(m&16&&!b.star){for(let j=-1;j<=1;j++)oval(j*17,-57,16,12,'#fffdf0','#c28952',2);oval(0,-69,16,12,paper)}
+ if(m&32){oval(27,0,20,13,'#fffbdd',brown);oval(27,-2,9,8,gold)}
+ if(m&64)tile(0,7,-43,-29,48)
+ if(m&128){for(let j=-1;j<=1;j++)shine(j*53,-48,12,'#92f7ff')}
+ if(m&2048)tile(0,14,3,-75,61)
+ if(m&4096&&!b.star)for(let j=-2;j<=2;j++)oval(j*19,-43+abs(j)*5,10,6,'#fffdf9')
+ if(m&8192)tile(1,3,0,-83,60)
+ if(m&16384)for(let j=0;j<8;j++)shine(58*cos(j*2),-27+22*sin(j*2),5,gold)
+ if(m&131072)text('印',48,3,21,red,'center',40,paper,3)
+ if(m&256){path([[-44,-20],[0,-6,43,-20]],null,'#a56431',6)}
+ if(m&512)for(let i=0;i<8;i++)oval(83*cos(i*.78),51*sin(i*.78),5,5,mint)
+ if(m&1024)for(let i=-2;i<=2;i++)path([[i*23-9,-32],[i*23+10,-10]],null,'#ca742d',4)
+ if(m&32768)path([[0,-61],[-9,-34],[4,-19],[-4,-4]],null,brown,5)
+ if(m&1048576)oval(0,-25,35,14,'#412b4f','#d8a0fe',4,-.42)
+ if(m&2097152)for(let i of [-1,1])oval(i*33,60,18,10,brown,ink,2)
+ if(m&4194304)tile(0,13,0,-71,60)
+ if(m&8388608)tile(1,5,0,-73,60)
+ if(m&67108864)for(let i=0;i<17;i++)oval(60*sin(i*4),-29+14*cos(i*7),4,3,paper)
+ if(b.paws>1)paw(-49,2,.82,'#b85228')
+ if(b.star){for(let j=-1;j<=1;j++){berry(j*33,-58+abs(j)*9,.96,j*.56);shine(j*61,-79+sin(clock*5+j)*7,10,gold)}if(m&4)path([[-70,-51],[-42,-19,-18,-44,3,-31],[24,-15,53,-41,74,-27]],null,'#6d362a',6)}
+ },r*wide*(1+flat),r*high*(1-flat))
+}
+function logo(x,y,i,w){box(x-w/2,y-21,w,42,18,[red,mint,'#765291','#a66528'][i]);if(i%2)paw(x,y,.93,paper);else shine(x,y,14,paper)}
+function work(o,p){
+ if(o.cool>0)return
+ let d=o.i,base=o.y-o.z,weight=1+(o.y-485)*.00036
+ shadow(o.x,o.y+o.r*.57,o.r*weight)
+ let x=o.x,y=base
+ if(d===0){
+ let b=p||G
+ if(G.drone>0)tile(0,11,x,y+31,117)
+ if(G.walk>0)for(let a of [-1,1])oval(x+28*a,y+55+sin(clock*24)*10*a,19,10,brown,ink)
+ let r=(G.size||1)*weight*.94
+ if(G.dog>0)mascot(3,x,y-69,161)
+ if(G.long>.05)path([[x,y],[x-cos(G.dir)*G.long*94,y-sin(G.dir)*G.long*94]],null,'#ffe69c',35)
+ let bloat=G.flatAnim*.54
+ local(x,y,G.dir||0,()=>local(0,0,-(G.dir||0),()=>food(0,0,r,b,0,G.twirl*7+clamp(o.vx/4100,-.35,.35),1+bloat,1-bloat+sin(clock*4)*.02)),1+G.long*.54,1-G.long*.24)
+ if(G.grow>0)for(let k=0;k<3;k++)oval(x+90*cos(clock*3+k*2),y-28+62*sin(clock*3+k*2),9,9,paper,ink)
+ }else if(d===1){
+ let angry=G.scare>0||p?.cat
+ if(angry||G.cry>0||G.big>0||G.sleep&&floor(clock*2)%9===0){
+ tile(1,angry?9:G.big?8:G.cry?11:10,x,y,angry?156:G.big?346:149,angry?sin(clock*32)*.16:.02)
+ }else sprite(G.sleep?5:G.cat>0?4:3,x,y+65,G.sleep?115:149,.032*sin(clock*2.8),1,1+.026*sin(clock*3))
+ if(G.furtive>0&&G.furtive<1.8){let t=sin(clock*15);oval(x+18*t,y+7,18,13,'#faa547',brown,2,.36*t);oval(x+15*t,y+6,8,6,paper)}
+ if(!G.sleep&&G.cat<=0&&G.scare<=0&&G.cry<=0&&sin(clock*2.1)>.48){oval(x+4,y+14,3.7,5+4*sin(clock*6),'#b4f3ff',brown,1)}
+ if(G.sleep&&G.cry<=0)text('Z z',x+53,y-62+9*sin(clock*2),26,ink,'center',70,paper,4)
+ if(G.pet>0)tile(0,[8,10,9][G.lure],x+65,y+11,65,sin(clock*8))
+ }else if(d>8)bun(x,y,.38,G.mask,0,o.vx*.003)
+ else tile(0,[0,0,2,6,3,4,7,5,8][d],x,y,o.r*2.16*weight,clamp(o.vx/1820,-.5,.5))
+}
+function kitchen(p=null){
+ let b=p||G,t=G.t;stageDecor()
+ if(G.big>0){box(0,0,1280,189,0,'#80cde9');for(let k=0;k<10;k++)tile(0,5,k*136,(clock*236+k*90)%180,42,clock)}
+ if(G.rain>4.26&&sin(clock*27)>.64){path([[690,0],[569,142],[652,123],[584,318]],null,paper,16)}
+ if(G.rain>0)for(let k=0;k<39;k++)path([[k*34,(clock*635+k*71)%315],[k*34-13,(clock*635+k*71)%315+32]],null,'#a3deff',3)
+ if(G.fly>0)tile(0,13,630+260*sin(clock*3),142,129)
+ if(G.crowd>0||target?.qty>2)for(let i=0;i<6;i++)customer((guestId+i+1)%50,715+i*77,202,89)
+ customer(guestId,824,185,146,G.critic?-1:0)
+ let bob=sin(clock*3)*3,face=talkT>0?expression:0;if(G.star&&G.chain>6&&sin(clock*2)>.35)face=6
+ if(G.scare>0||G.cry>0||G.alert>1||face>2)tile(1,G.scare?13:G.cry?15:12+(face%4),228,200+bob,187,sin(clock*3)*.04)
+ else sprite(face,231,302+bob,191,.02*sin(clock*2),1,1+.012*sin(clock*16))
+ if(!p){
+ box(340,90,394,143,19,'#58341155')
+ box(336,85,394,143,18,paper,ink,3)
+ food(398,153,.53,target||(story()?{star:true,mask:24}:G),2)
+ text(patrons[guestId]+'  ·  '+(target?'×'+target.qty+'  驗貨 '+(target.need||70+guestId%5*4)+'%':style===1?'今日自由創作':'草莓蛋糕'),464,113,20,red,'left',253)
+ text(target?target.desc||target.name||words(target.mask):style===1?'什麼都能玩！':G.star?'流星雨完成！':G.chainDone?'奶油 ＋ 草莓':'先拿左下的擠花袋',463,148,24,ink,'left',249)
+ text(!target&&style!==1&&G.chainDone?(G.star?'這能拍一整集！':'這個畫面要拍下來！'):target?.recipe!=null?'點下方麵包圖鑑備料':target?.gene?'掌印 '+target.paws+'  落地 '+target.drops+'  拍扁 '+target.flat+'  '+['','偏白','金黃','焦黑'][target.temp]:requests[guestId],462,187,17,brown,'left',254)
+ area(342,88,382,134,()=>open('訂單'))
+ }
+ if(G.person>0)customer(G.spy>0?45:11,1300-(G.person%3)*450,320,155)
+ for(let [i,[x,y,r]] of G.device.entries()){
+ shadow(x,y+r*.72,r*.92)
+ if(i===0){
+ sprite(9,x,y+r*.77,172,sin(clock*46)*(b.fan?.026:0))
+ if(b.fan>0)for(let j=0;j<6;j++){
+ let xx=131+(clock*480+j*56)%484,yy=228+j*28
+ path([[xx,yy],[xx+35,yy-13,xx+105,yy]],null,paper,4)
+ }
+ }else if(i===1)tile(0,0,x,y,173,b.mix>0?sin(clock*36)*.088:0)
+ else if(i<4)sprite(i+9,x,y+62,126,i===3&&G.tipover>0?-.65:0)
+ else if(i===4){
+ tile(0,1,x,y,211,G.fridge?.03:0)
+ if(G.fridge){box(x-54,y-67,108,133,12,'#12665e',ink,4);tile(1,7,x,y,111);box(x+54,y-63,31,129,9,'#ddffef',ink,3)}
+ if(!p&&mode==='play'&&distance(G.objects[0],{x,y})<153)btn(G.fridge?'夾住！':'開門',961,128,126,44,()=>machine(4),mint,18)
+ if(G.void>0){oval(x,y,84,84,'#1c102f');for(let j=0;j<5;j++)oval(x,y,81-j*12,31-j*3,null,'#b485fc',3,clock*5+j*.24)}
+ }else{
+ sprite(10,x,y+91,205,G.turn*.03)
+ if(mode==='bake'){food(x,y+6,.38+min(.15,G.oven*.035),G,G.oven<2.6?1:G.oven<5.45?2:3,G.turn);for(let j=-1;j<=1;j++)steam(x+j*25,y-86,clock+j+4,.7)}
+ }
+ }
+ let cy=575+G.cloth*62
+ box(30,388+G.cloth*62,1220,cy-354-G.cloth*62,24,'#ffefd999','#dd975d',2)
+ for(let i=0;i<42;i++)box(45+i*29,cy+10,15,20,1,'#c8524156')
+ pill('拉桌布 ↓',118,cy+14,143,red,18,35)
+ if(G.staffT>0){
+ mascot(G.staff,875+sin(clock*3)*40,375+sin(clock*6)*10,152,.09*sin(clock*4))
+ pill(staff[G.staff],871,455,155,ink,18,32)
+ if(G.oct>0)for(let i=0;i<8;i++){let a=i*PI/4+sin(clock*7)*.24;path([[862,389],[845+55*cos(a),368+75*sin(a),859+120*cos(a),390+91*sin(a)]],null,'#ed7768',15)}
+ }
+ if(G.driver>0)customer(22,1240-abs(sin(G.driver)) *175,383,119)
+ if(G.mini>0)for(let j=0;j<4;j++){let a=clock*1.8+j*PI/2;sprite(3+j%2,860+119*cos(a),406+84*sin(a),77,.09*sin(clock*11))}
+ if(G.hen>0)mascot(7,G.objects[0].x+110*cos(clock*8),G.objects[0].y-64,105,.12*sin(clock*5))
+ if(G.mice>0)tile(0,12,G.mouseX||1190,464,102,sin(clock*12)*.12)
+ if(b.chase>0)mascot(3,230+(3-b.chase)*269,328-abs(sin(clock*9))*64,141,.21)
+ if(G.p1||G.p2)pill((G.p1?'一':'二')+'號冷藏 '+ceil2(max(G.p1,G.p2))+' 秒',960,267,172,red,19)
+ if(G.dark>0)shade('#160c33ad')
+ if(G.burstSky>0)shade('#ffefaf70')
+ let obs=p?p.objects.map(([x,y,z,cool],i)=>({...G.objects[i],i,x,y,z,cool})):G.objects
+ obs.slice().sort((a,b)=>a.y-b.y||(b.i-a.i)).forEach(o=>{if(o.i!==0||mode!=='bake')work(o,p)})
+ for(let [i,x,y] of (p?p.bits:G.dropsIn.map(a=>[a.i,a.x,a.y])))if(i)berry(x,y,.91,clock*5+x);else{oval(x,y,13,11,'#fffae9','#b97643',2);oval(x-3,y-9,7,8,paper)}
+ if(!p&&mode==='play'&&G.chain>=0){
+ for(let o of G.objects.slice(3,5)){let c=lifted(o)?mint:paper;oval(o.x,o.y+9,90,42,null,c,4);shine(o.x+63,o.y-29,10,gold)}
+ for(let a of G.dropsIn.filter(d=>d.vy>0&&d.y>153&&d.y<444).slice(0,5)){
+ let t=(Math.sqrt(a.vy*a.vy+1408*(522-a.y))-a.vy)/704,xx=a.x+a.vx*t
+ if(xx>219&&xx<1110){
+ let c=a.i?red:paper;oval(xx,524,37-26*t,8,null,c,4)
+ path([[xx-11,491],[xx,504],[xx+11,491]],null,c,4)}
+ }
+ if(G.t<7&&!G.caught&&!G.objects.slice(3,5).some(lifted))pill('抓我接！',G.objects[3].x,G.objects[3].y-93,130,red,19)
+ }
+}
+function top(){
+ pill((style===2?'剩 '+ceil2(hell)+' 秒 · '+total:story()?'第 '+S.day+' 天   $'+S.money:modes[style]),137,43,245,ink,23,54)
+ if(G.alert>0)pill(events[G.active],631,44,397,red,25,51)
+ else if(talkT>0)pill(talk,615,43,550,paper,24,53)
+ else pill(stages[rank()]+'   /   '+(book[G.plan]?.[0]||itemName(G.mask,0,G.star)),603,43,464,paper,21,48)
+ if(style===3)btn(team?'已接單':'接單 E',974,42,120,47,accept,team?mint:red,19)
+ else btn('訂單',969,41,109,47,()=>open('訂單'),mint,19)
+ btn('聲音',1090,41,105,47,()=>open('sound'),paper,20)
+ btn('暫停',1210,41,109,47,()=>open('pause'),paper,20)
+}
+const toolNames=['風扇','攪拌機','可可','草莓','冰箱','烤箱'],bodyNames=['麵團','阿肥','擠花袋','盤子','鍋子','蛋','起司','麵粉','罐頭']
+function hint(){
+ if(G.plan!=null&&missingFor(G.plan).length)return '少了'+missingFor(G.plan).map(i=>pantry[i]).join('、')+'，請到圖鑑補料！'
+ if(G.plan!=null)return validCraft()!=null?book[G.plan][0]+'整形完成，現在入爐，烤到綠區！':'點桌上的麵團三下整形　'+G.form+' / 3　'+book[G.plan][2]
+ if(target?.design)return '點右上「手作」自動套用訂單的私房配方。'
+ if(target?.recipe!=null)return '點「麵包圖鑑」找 '+book[target.recipe][0]+'，備料後點麵團三下。'
+ if(target?.need===98&&!G.paws&&!G.sleep)return '把阿肥拖到麵團上，放開抓住的手。'
+ if(G.chain>=0&&G.chain<9)return G.star?'流星雨完成！點紅色烤箱入爐。':'拖盤子接落下的奶油和草莓  '+(G.caught&1?'✓ 奶油':'○ 奶油')+'  '+(G.caught&2?'✓ 草莓':'○ 草莓')
+ if(G.sleep&&target?.mask&2)return '阿肥在睡！點罐頭或工具箱，再把牠拖上麵團。'
+ if(target?.star&&!G.star)return '拿擠花袋或點攪拌機，盤子要接到奶油和草莓。'
+ if(style===3&&!team)return '二號按 E 接單，WASD 移動平底鍋，R 甩鍋，Q 冰一號。'
+ if(target?.desc&&[2,46].includes(guestId)&&has(guestId===2?19:9))return '主題完成，附帶的意外都算贈品！可以入爐了。'
+ if(target?.gene&&G.paws<target.paws)return '還差 '+(target.paws-G.paws)+' 個掌印！把阿肥拖上麵團。'
+ if(target?.gene&&G.drops<target.drops)return '還差 '+(target.drops-G.drops)+' 次落地！抓麵團往下丟。'
+ if(target?.gene&&min(G.flat,3)<target.flat)return '再拍 '+(target.flat-min(G.flat,3))+' 下麵團。'
+ if(target){let k=tags.findIndex((_,i)=>target.mask>>i&1&&!has(i));return k>=0?how[k]:'比對訂單後，點烤箱。做錯可重揉。'}
+ return G.mask?'點紅色烤箱，或繼續實驗。':'抓左下擠花袋！等奶油飛起來，拖盤接住。'
+}
+function ui(){
+ top()
+ if(mode==='play'){
+ if(style===3)pill('點我冰二號',819,103,143,red,17,33)
+ if(G.t<6&&!G.chainDone&&!target){let o=G.objects[2];oval(o.x,o.y,60+sin(clock*6)*6,60+sin(clock*6)*6,null,paper,5);pill('拿我！',o.x,o.y-80,119,red,20)}
+ if(drag?.o&&drag.o.i!==3&&drag.o.i!==4)pill(bodyNames[drag.o.i]||'小麵團',clamp(drag.x,64,1210),max(101,drag.y-91),125,mint,19)
+ pill(hint(),640,610,818,ink,21,39)
+ btn('工具箱',102,675,161,54,()=>open('工具'),red,23)
+ btn('叫員工',284,675,161,54,()=>open('員工'),mint,23)
+ btn(used()?'重揉 '+(S.stock[0]?'庫存':'$18'):'重揉',446,675,128,54,()=>used()?ask('放棄這顆麵團，另取基本組重揉？',reset):reset(),paper,19)
+ btn('麵包圖鑑',609,675,157,54,()=>{open('圖鑑');page=floor((target?.recipe??0)/8)},paper,22)
+ btn('意外',771,675,131,54,()=>open('意外'),paper,21)
+ btn('商店',917,675,122,54,()=>storeOpen(),mint,21);if(style!==2)btn('手作',1180,116,135,49,bench,gold,22)
+ btn('入爐 ▶',1129,674,249,59,oven,red,25)
+ }else{
+ panelBox(188,417,903,281)
+ text(round(G.heat)+'°C  ·  '+(target?.temp===3?(G.oven>=5.45?'焦黑完成！出爐！':'這位客人要焦黑，等到紅區。'):G.oven<2.6?'搖烤箱翻面，等指針進綠區':G.oven<=5.45?'現在出爐！':'再等就成木炭了！'),640,465,28,G.oven>=2.6?red:ink)
+ box(249,506,783,45,22,gold);box(530,506,308,45,0,mint);box(838,506,194,45,[0,22,22,0],red)
+ ;['偏白','金黃','焦黑'].forEach((s,i)=>text(s,[386,684,930][i],529,21,paper))
+ box(242+108*G.oven,494,13,69,6,paper,ink,3)
+ btn('出 爐 ！',640,609,370,68,finish,red,30);text('點按按鈕或按空白鍵',640,666,18,brown)
+ }
+}
+function tag(s,x,y,w,c=red){pill(s,x,y,w,c,19,35)}
+function packageArt(r,x,y){
+ let c=[red,mint,'#765291','#a66528'][r.pack]
+ box(x-145,y-20,290,122,20,c,ink,4);oval(x,y-16,143,32,paper,ink,3)
+ food(x,y-57,r.mask&524288?1.58:1.24,r)
+ if(!stampAt(x,y+44,r.stamp,40))logo(x,y+49,r.pack,68);text(r.brand||S.name,x,y+83,18,paper,'center',255)
+}
+function result(){
+ shade();panelBox(145,46,990,638)
+ text('出爐了！  '+R.name,640,105,38,red,'center',704)
+ packageArt(R,390,327)
+ text(R.rare+'  ·  相似度 '+R.sim+'%  ·  '+(R.good?'驗貨通過':'客人有疑問'),837,177,25,R.good?mint:red)
+ customer(R.guestId,685,278,114,0)
+ text('「'+(G.special?'今天有什麼新口味？':target?.recipe!=null?'要一份'+book[target.recipe][0]+'！':requests[R.guestId])+'」',905,257,21,ink,'center',306)
+ text('外觀 '+R.looks+'    美味 '+R.taste+'    支出 $'+R.spent,832,344,22)
+ text(R.design?(R.notes[0]||R.bakeInfo):book[R.recipe]?book[R.recipe][2]:R.ingredients?.length&&R.ingredients.some(n=>!Object.values(costs).includes(n))?readableExtras(R):words(R.mask),833,399,20,brown,'center',472)
+ btn('取名',303,492,127,52,()=>edit('取商品名稱',R.name,v=>R.name=v),paper,21)
+ btn('換袋 $'+[0,2,4,6][R.pack],459,492,147,52,()=>R.pack=(R.pack+1)%4,paper,21);area(242,195,298,243,brandDesign);pill('點袋畫商標',394,446,154,ink,17,30)
+ btn('－',659,492,68,52,()=>R.price=max(1,R.price-10),paper)
+ text('售價 $'+R.price,813,492,25)
+ btn('＋',957,492,68,52,()=>R.price+=10,paper)
+ text(R.price>R.cost*1.6&&guestId!==3?'客人嚇跑了！降價後再交貨。':'建議售價 $'+R.cost+'   ·   高價會降低成交量',640,550,20,brown)
+ if(R.design)btn('保存配方',327,610,210,61,()=>keepDesign({...R.design,name:R.name}),mint);else btn('意外回放',327,610,210,61,replay,mint)
+ btn('基因',538,610,144,61,()=>open('配方'),paper)
+ btn(style===3?'二號包裝 F':style===1?'收進圖鑑':'確認交貨',843,610,361,67,taste,red,26)
+ if(talkT>0)pill(talk,640,40,504,ink,22)
+}
+function soundPanel(){
+ panelBox(279,64,722,592);text('廚房的聲音',575,122,34,red);btn('語音小劇場',840,122,188,51,()=>open('語音小劇場'),mint,21)
+ ;['配樂','配音','音效'].forEach((s,i)=>{
+ let y=211+i*80;text(s,383,y,25);box(459,y-7,327,14,7,'#e9ca97');if(settings[i])box(459,y-7,327*settings[i],14,7,mint);oval(459+327*settings[i],y,16,16,gold,ink,3)
+ text(round(settings[i]*100)+'%',874,y,24)
+ area(445,y-32,355,64,p=>{settings[i]=clamp((p.x-459)/327,0,1);save();music();if(i===2)fx(1);if(i===1)speak(0)},'slider')
+ })
+ btn('選本機歌曲',497,460,227,59,()=>picker.click(),mint,23)
+ btn('還原配樂',773,460,225,59,restore,paper,23)
+ text(custom?'本機歌曲播放中，關閉遊戲後不保留':'目前配樂  ·  清晨的麵包香',640,522,21,brown)
+ btn(muted?'開啟聲音':'全部靜音',497,590,219,56,()=>{muted=!muted;save();if(muted)speech?.stop();music()},gold,22)
+ btn('完成',773,590,219,56,()=>panel='',red)
+}
+function storyCard(){
+ shade('#6b2f2073')
+ panelBox(134,69,1012,578)
+ if(mode==='intro'){
+ originScene()
+ text('奶奶留下來的三百塊',781,155,40,red)
+ ;['奶奶的店只剩三百塊，冰箱裡還住著企鵝。','昨晚我把麵團甩進風扇，又掉進巧克力。','網紅給了五星，但我忘了是怎麼做的！','今天她又來了，這次想吃草莓蛋糕。','第一份訂單來了！先抓起擠花袋。','奶油飛上天時，用盤子接奶油和草莓。'].forEach((s,i)=>text(s,776,230+i*48,23,i===3?red:ink))
+ btn('拉開鐵門！',766,559,372,68,startDay,red,29)
+ }else if(mode==='queue'){
+ text('隔天早上，門口排到隔壁街了！',640,135,37,red)
+ S.orders.slice(0,4).forEach((a,i)=>{
+ let y=207+70*i
+ box(229,y-30,818,61,17,i?'#f8dfaf':'#ffe08b')
+ customer(a.id,284,y,53);text(a.name,351,y,22,ink,'left',303)
+ text('× '+a.qty,728,y,22);text('驗貨 '+a.need+'%',919,y,21,mint)
+ })
+ text((S.orders.length>4?'另有 '+(S.orders.length-4)+' 筆。':'')+'先試做一個，再用庫存和現金加做，定價會影響銷量。',640,493,23)
+ btn('首頁',382,567,175,61,home,paper);btn('開始第一筆',783,564,397,68,startDay,red)
+ }else if(mode==='over'){
+ text('時間到！地獄營業額',640,162,43,red)
+ tile(1,total?14:12,432,350,230);text('$'+total,803,286,64);text('本機紀錄 $'+S.hell,803,383,26,mint)
+ btn('回首頁',446,534,212,63,home,paper);btn('再來一次',804,534,236,63,()=>launch(2),red)
+ }else{
+ text(modes[style],640,167,42,red)
+ let rows=style===3?['一號用滑鼠操作，二號用 WASD 移動平底鍋。','二號按 E 接單，完成後按 F 包裝。','一號點客人、二號按 Q 可冰對方三秒。','二號按 R 甩鍋搶食材。手機可雙指分工。']:style===4?['全員同日同題，以 UTC 日期換題。',today()+'  ·  '+words(nextOrder().mask),'挑戰金黃 $500 麵包。完成後可到市集分享。','今日最佳  '+(S.daily[today()]||0)]:['九十秒內，盡量滿足更多訂單。','每隔六秒發生一次意外。','出爐後自動交貨，驗貨成功才計分。','本機最高紀錄  $'+S.hell]
+ rows.forEach((v,i)=>text(v,640,263+i*55,26,i===1?mint:ink))
+ btn('回首頁',409,554,218,59,home,paper);btn('開始！',823,554,335,68,startDay,red)
+ }
+}
+const guideText=[
+ ['手作試賣與自創練習','試賣用店裡的現金，保留待接訂單。練習免材料費，商店仍會花店款。','先選配料和造型，再調整水、酵母和鹽。私房簿最多保存 24 筆，同名更新。','來回推揉到 85%，觀察兩次發酵的體積，整形後預熱烤箱。','烘烤指針到綠區按出爐，放涼再完成。時間已加速，數值僅供遊戲。','原本的意外廚房保留快速玩法，也能按「手作」走完整流程。'],
+ ['先顧好錢包，再照顧阿肥','故事和雙人共用店鋪。開局 $300，每次開爐先取一組 $18 的基本材料。','到進貨頁囤貨或看帳本。配料優先用庫存，不夠才現買。','結帳後買不起下一組又沒有存貨，麵包店就會歇業。','客人不滿意能退單、補償或重做。重做會再用一份基本組。','點「存檔 / 讀檔」保存三份進度，換電腦前先匯出 JSON。'],
+ ['奶奶的二十四張配方','點麵包圖鑑查看配方。做訂單時，圖鑑會自動翻到客人點的那一頁。','也可按「自己配料」試搭。點麵團三下整形，烤至綠區出爐，交貨後蓋章。','自由破壞可以免費練手。首頁的客人簿可以看到兩種表情和台詞。','點「看留言」按讚、回覆和分享到遊戲裡的街坊群組。','故事模式的好評貼文第一次分享，會新增兩份預訂。'], 
+ ['第一天就挑戰草莓流星雨','拿起左下方的擠花袋，追著落下來的食材移動藍邊盤子。','奶油和草莓各接一個！失手再按攪拌機。紅圈是草莓，白圈是奶油。','把麵團拖到風扇或兩碗配料上，也可以把貓放到麵團上。','按入爐，指針進綠區時按出爐。出爐後可以取名、調價、換包裝。','隔天補單要比對配方、掌印、落地、形狀、特技和烤色。'],
+ ['十種動作，試試看','抓中心移動、快速放手甩飛。拉麵團邊緣扯斷，連拍三下壓扁。','按住擠花袋移動；風扇吹飛輕食材。烤的時候左右來回搖烤箱。','抓阿肥會掙扎。牠睡著時用罐頭、毛線或雷射逗醒。','丟蛋碰撞會碎，拉桌布讓物品掉落，平底鍋也能接空中食材。','老鼠出現就用麵團撞牠。工具箱可還原擺位，重揉會清空配方。'],
+ ['營業與朋友','首頁店鋪可買設備、改店名；營業賺經驗，10 級後能招募更多員工。','自由破壞不扣款，全員隨叫隨到，意外選單可以手動觸發災難。','圖鑑可匯出配方檔，朋友在市集讀取後就能復刻。投票預設存在本機。','回放保存最近的意外，支援錄影時可匯出含內建配樂的短片。','每次交貨後存檔。用同一個瀏覽器和檔案位置繼續。']
+]
+function navPages(n){
+ if(n<=1)return
+ btn('上頁',412,626,123,46,()=>page=(page+n-1)%n,paper,19)
+ text((page+1)+' / '+n,640,626,21)
+ btn('下頁',866,626,123,46,()=>page=(page+1)%n,paper,19)
+}
+function grid(a,cols,rows,fn){
+ let N=cols*rows
+ a.slice(page*N,(page+1)*N).forEach((r,i)=>fn(r,640+(i%cols-(cols-1)*.5)*970/cols,156+(floor(i/cols)+.5)*428/rows,page*N+i))
+ navPages(ceil2(a.length/N))
+}
+function gene(r){
+ food(309,279,1.54,r)
+ text(r.name||'試作中',306,423,25,ink,'center',305)
+ text(r.rare||'現場紀錄',306,456,24,red);if(r.sku)text('配方 '+r.sku,306,490,15,brown,'center',291)
+ let v=[words(r.mask),'掌印 '+r.paws+'  /  落地 '+r.drops+'  /  撞牆 '+r.walls+'  /  壓扁 '+min(3,r.flat),'移動 '+r.km.toFixed(1)+' 米  ·  最高 '+r.peak+' °C  ·  '+(r.star?'流星雨':'一般'),r.taste?'美味 '+r.taste+'  外觀 '+r.looks+'  人氣 '+r.pop:'目前食譜已記錄 '+r.log.length+' 步']
+ v.forEach((s,i)=>text(s,477,166+i*40,21,i===0?red:ink,'left',600))
+ ;[...r.log].reverse().slice(page*6,page*6+6).forEach(([t,s],i)=>{text(t.toFixed(1)+' 秒',541,351+38*i,19,brown);text(s,644,351+38*i,20,ink,'left',404)})
+ navPages(ceil2(r.log.length/6))
+ if(r.name)btn('匯出配方',308,541,190,49,()=>share(r),mint,21)
+}
+function shop(){
+ text(stages[rank()]+'   Lv.'+level()+'   餘額 $'+S.money+'   粉絲 '+S.fans,640,151,25,mint)
+ if(!page){
+ ;[['慢烤溫控','指針慢 27%',350],['備用電池','免停電',500],['黃金餐盤','收入加 25%',680],['自動出爐','20 級 · 自動抓火候',1300]].forEach(([s,d,c],i)=>{
+ let x=280+i*239
+ box(x-108,199,216,192,21,'#f4dfb9')
+ text(s,x,240,26);text(d,x,286,18,brown)
+ btn(hasItem(i)?'已裝備':'$ '+c,x,340,164,47,()=>{if(hasItem(i))return;if(i===3&&level()<20)return tip('需要 20 級');if(S.money<c)return tip('錢還不夠！');S.money-=c;S.ledger.unshift([S.day,s,-c]);S.owned.push(i);save();fx(6)},hasItem(i)?mint:red,21)
+ })
+ btn('烘焙商店',925,96,152,46,()=>storeOpen('店鋪'),red,19);btn('改店名',302,458,205,52,()=>edit('招牌',S.name,v=>{S.name=v;save()}),paper)
+ btn('設計商標',557,458,205,52,brandDesign,paper)
+ if(!stampAt(817,456,S.stamp,57))logo(817,456,S.logo,107);text(S.name,996,456,23,ink,'center',204)
+ text('找回奶奶的便條  '+S.clues.length+' / 5   ·   下頁看經營進度',640,549,23)
+ }else{
+ limits.forEach((l,i)=>{
+ let x=302+i%4*226,y=228+floor(i/4)*83
+ pill('Lv.'+l+' '+stages[i],x,y,208,level()>=l?mint:brown,18,49)
+ })
+ let clues=['別丟掉失敗品。','那天有隻貓，踩出了第一份奇蹟。','我讓風扇吹起麵團，落進巧克力。','原來失傳的是黑森林龍捲貓掌包！','我退休去旅行，是想讓你也能發明自己的意外。']
+ clues.forEach((s,i)=>text(S.clues.length>i?s:'第 '+[1,3,6,10,15][i]+' 天營業後解鎖',640,378+i*40,21,S.clues.length>i?ink:brown))
+ }
+ if(page)text(S.heir?'已找回奶奶的傳說配方！':'隱藏目標  ·  找回奶奶當年的麵包',640,583,19,red)
+ btn('分店與園區',243,96,199,49,()=>open('園區'),mint,20);navPages(2)
+}
+function drawPanel(){
+ shade();areas=[]
+ if(panel==='烘焙商店')return storeView()
+ if(panel==='確認')return choiceUI()
+ if(panel==='貼文')return feedUI(mode==='post'?R:S.feed[feedAt])
+ if(panel==='sound')return soundPanel()
+ panelBox(99,42,1082,636)
+ if(!['配料','圖鑑','手作','進貨','存讀','帳本'].includes(panel))text(panel==='pause'?'中場休息':panel,640,100,35,red)
+ btn('返回',1085,98,120,47,closePanel,paper,21)
+ if(panel==='語音小劇場'){
+  btn('音量',244,97,158,46,()=>open('sound'),mint,20)
+  text(talkT>0?talk:'點一句聽聽看！',640,145,20,brown)
+  return grid(voices,2,5,(s,x,y,i)=>btn(s,x,y,455,62,()=>voice(i,true),talkT>0&&speechClock===22+i?mint:paper,20))
+ }
+ if(panel==='配料')return mixBoard()
+ if(panel==='圖鑑')return cookBook()
+ if(panel==='手作')return handMenu()
+ if(panel==='進貨')return stockMenu()
+ if(panel==='存讀')return saveMenu()
+ if(panel==='帳本')return ledgerPage()
+ if(panel==='玩法'){
+ let g=guideText[page];g.forEach((s,i)=>text(s,640,191+i*66,i?24:29,i?ink:mint,'center',963));navPages(guideText.length)
+ }else if(panel==='店鋪')shop()
+ else if(panel==='設計商標')drawBrand()
+ else if(panel==='園區')park()
+ else if(panel==='訂單'){
+ let a=target
+ customer(guestId,316,305,245)
+ text(patrons[guestId],313,469,25)
+ text(a?.recipe!=null?'想吃'+book[a.recipe][0]+'！':requests[guestId],784,187,25,red)
+ text(a?.recipe!=null?book[a.recipe][0]+'  ·  '+book[a.recipe][2]:a?'需要  '+words(a.mask):'自由創作，任選你喜歡的意外。',784,252,23,ink,'center',600)
+ text(a?.gene?'掌印 '+a.paws+'  落地 '+a.drops+'  壓扁 '+a.flat+'  '+(a.star?'接到流星雨':'')+'  '+['','偏白','金黃','焦黑'][a.temp]:a?.temp===3?'要烤到焦黑！':'烤成金黃色最討喜！',784,310,21)
+ text('目前  '+(G.mixIn.length?readableExtras(G):words(G.mask)),784,381,21,mint,'center',610)
+ text(hint(),784,442,22,brown,'center',603)
+ btn(a?.recipe!=null?'查看食譜':'配方提示',781,533,230,57,()=>a?.recipe!=null?chooseRecipe(a.recipe):open('提示'));btn('基因',282,94,159,45,()=>open('配方'),mint,19)
+ }else if(panel==='提示'){
+ let ix=tags.map((_,i)=>i).filter(i=>!target||target.mask>>i&1)
+ grid(ix,1,6,(i,x,y)=>text(tags[i]+'  ·  '+how[i],x,y,23,has(i)?mint:ink))
+ }else if(panel==='配方'||panel==='基因')gene(panel==='基因'?focus:mode==='result'?R:G)
+ else if(panel==='工具'){
+ if(style===1)btn('參觀園區',257,97,175,45,()=>open('園區'),mint,19)
+ btn(!hasItem(3)?'尚無自動爐':G.manual?'手動出爐':'自動溫控',794,95,161,42,()=>{if(!hasItem(3))return tip('請先購買自動出爐設備');G.manual=!G.manual},paper,17)
+ let arr=['貓罐頭','毛線球','雷射筆','掃地機器人','補充雞蛋','整理桌面'].map((s,i)=>s+(used()?' $'+[5,2,1,3,4,2][i]:''))
+ grid(arr,3,2,(s,x,y,i)=>{
+ tile(0,[8,10,9,11,4,5][i],x,y-31,118)
+ btn(s,x,y+58,213,49,()=>{closePanel();if(i<3)wake(i);else if(!take([],arr[i],[0,0,0,3,4,2][i]))return;else if(i===3)G.drone=2.2;else if(i===4){if(used())S.stock[4]++;atHome(G.objects[5]);G.objects[5].cool=0}else G.objects.forEach(atHome)},mint,21)
+ })
+ }else if(panel==='意外'){
+ text(mode==='play'&&style===1?'自由破壞  ·  點任一災難實驗':'可以點選訂單要求的災難，其餘隨機觸發。',640,149,21)
+ grid(events,3,6,(s,x,y,i)=>btn((i+1)+'  '+s,x,y,273,50,()=>{if(!traceEvent(i))return tip('自由破壞全開，營業時只可重現訂單要求的災難。');closePanel();disaster(i)},traceEvent(i)?i<6?mint:i<12?brown:red:'#987968',20))
+ }else if(panel==='員工'){
+ text(mode==='play'&&style===1?'自由破壞  ·  全員開放':'等級 '+level()+'   ·   餘額 $'+S.money+'   ·   點頭像看能力',640,146,21,brown)
+ if(mode==='play')btn(G.quiet?'員工休息中':'自動幫忙',243,96,174,43,()=>G.quiet=!G.quiet,paper,18)
+ grid(staff,5,2,(s,x,y,i)=>{
+ let own=mode==='play'&&activeHelper(i)||S.staff.includes(i),price=90+i*35
+ mascot(i,x,y-39,110,sin(clock*3+i)*.06);area(x-72,y-114,144,130,()=>tip(perks[i]))
+ text(s,x,y+28,20)
+ btn(own?mode==='play'?'來幫忙'+(used()?(i?' $4':' $1'):''):'在職':'招募 $'+price,x,y+75,145,40,()=>{
+ if(!own){if(level()<10)return tip('10 級開放招募，自由模式免限制');if(S.money<price)return tip('餘額不足');S.money-=price;S.ledger.unshift([S.day,"招募"+s,-price]);S.staff.push(i);save();fx(6);return}
+ if(mode!=='play')return tip(perks[i]);closePanel();doStaff(i)
+ },own?mint:brown,17)
+ })
+ }else if(panel==='客人'){
+ grid(patrons,5,2,(s,x,y,i)=>{
+  customer(i,x,y-44,109);text(s,x,y+21,19,ink);area(x-80,y-103,160,147,()=>{tip(requests[i]);if(mode==='home'){style=5;pass=contract(i);startDay()}})
+  btn((S.cases[i]&1?'✓':'')+'滿意',x-44,y+72,81,40,()=>previewActor(i,true),mint,16)
+  btn((S.cases[i]&2?'✓':'')+'失望',x+44,y+72,81,40,()=>previewActor(i,false),red,16)
+ })
+ text('點頭像挑戰訂單，或選一個結局看演出。',640,142,19)
+ }else if(panel==='紀錄'||panel==='動態'){
+ let list=panel==='紀錄'?S.log:S.feed
+ if(panel==='紀錄')btn('麵包圖鑑',228,98,163,49,()=>open('圖鑑'),mint,19)
+ if(!list.length)text('完成第一筆交貨後，再來這裡看看。',640,346,23)
+ else grid(list,4,2,(r,x,y,i)=>{
+  box(x-110,y-99,220,194,18,'#f4e2be')
+  food(x,y-36,.76,r);text(r.name,x,y+43,19,ink,'center',207)
+  text(panel==='紀錄'?r.rare+' · $'+r.price:'♥ '+r.pop+'   留言 '+r.thread.length+'   分享 '+r.reshares, x,y+74,17,red)
+  area(x-109,y-103,219,202,()=>{if(panel==='紀錄'){focus=r;open('基因')}else{feedAt=i;feedPage=0;open('貼文')}})
+ })
+ }else if(panel==='市集')marketUI()
+ else if(panel==='pause'){
+ sprite(5,640,307,143)
+ btn('繼續',641,375,342,61,closePanel)
+ btn('玩法',416,464,177,52,()=>{closePanel();open('玩法')},paper)
+ btn('全螢幕',642,464,196,52,full,paper)
+ btn('回首頁',870,464,186,52,home,red)
+ btn('存檔 / 讀檔',640,562,267,56,()=>{closePanel();open('存讀')},red,22);text(used()?'經營進度已暫存，亦可另存到手動欄位。':'離開前可以手動存檔。',640,628,17,brown)
+ }
+}
+function edit(title,name,fn,cap=12){let v=window.prompt(title,name)?.trim();if(v)fn(Array.from(v).slice(0,cap).join(""))}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000)}
+function share(r){
+ const card={recipe:r.recipe,kind:'bun2',stamp:r.stamp,brand:r.brand||S.name,day:today(),challenge:r.challenge,score:r.score}
+ for(let k of ['name','mask','temp','flat','paws','drops','star','pack','guestId'])card[k]=r[k]
+ download(new Blob([JSON.stringify(card)],{type:'application/json'}),'BunRecipe.json')
+}
+const online=typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&sources.online===true
+let market=[],fetchMsg=''
+function cardOK(r){return (r?.recipe==null||Number.isInteger(r.recipe)&&!!book[r.recipe])&&r?.kind==='bun2'&&(!r.stamp||Array.isArray(r.stamp)&&r.stamp.length===49&&r.stamp.every(i=>Number.isInteger(i)&&i>=0&&i<6))&&['brand','name'].every(k=>typeof r[k]==='string'&&Array.from(r[k]).length<=16)&&['mask','temp','flat','paws','drops','pack','guestId'].every((k,i)=>Number.isInteger(r[k])&&r[k]>=0&&r[k]<[2**30,4,4,10000,10000,4,50][i])&&r.temp>0&&typeof r.star==='boolean'&&(!r.challenge||typeof r.challenge==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.challenge)&&Number.isInteger(r.score)&&r.score>=0&&r.score<=1300)}
+async function marketLoad(){
+ market=S.market
+ if(online)try{let a=await(await fetch('/api/cards')).json();market=a.filter(cardOK)}catch{tip('共用市集連線失敗')}
+}
+async function submit(r){
+ if(!cardOK(r))return tip('配方檔格式錯誤')
+ if(online){try{let res=await fetch('/api/cards',{method:'POST',headers:{'X-Bun':'1','Content-Type':'application/json'},body:JSON.stringify(r)});if(!res.ok)throw Error();await marketLoad()}catch{return tip('寫入失敗')}}else{S.market.unshift({...r,votes:[0,0,0]});S.market.length=min(80,S.market.length);save();market=S.market}
+ page=0;tip('配方已加入市集')
+}
+function marketUI(){
+ text(online?'家庭共用市集  ·  只發佈店名、成品與挑戰資料':'本機市集  ·  讀取朋友的配方來復刻',640,150,20)
+ btn(menuTab?'今日排行':'全部配方',251,97,167,44,()=>{menuTab=1-menuTab;page=0},paper,19)
+ btn('讀取配方',339,207,195,50,()=>document.getElementById('importer').click(),mint,20)
+ btn(['最荒謬','最可愛','最有創意'][index]+' ▸',608,207,217,50,()=>{index=(index+1)%3;page=0},gold,20)
+ btn(online?'發佈最近成品':'加入最近成品',902,207,247,50,()=>{
+ let r=S.log.find(r=>!menuTab||r.challenge===today());if(!r)return tip(menuTab?'先完成一次每日同題':'先完成一份訂單')
+ submit({kind:'bun2',recipe:r.recipe,stamp:r.stamp,brand:r.brand||S.name,challenge:r.challenge,score:r.score,name:r.name,mask:r.mask,flat:r.flat,paws:r.paws,drops:r.drops,star:r.star,temp:r.temp,pack:r.pack,guestId:r.guestId})
+ },red,20)
+ let rows=market.filter(r=>!menuTab||r.challenge===today())
+ for(let r of rows)if(!Array.isArray(r.votes))r.votes=[0,0,0]
+ rows.sort((a,b)=>menuTab?b.score-a.score:b.votes[index]-a.votes[index])
+ if(!rows.length)text(menuTab?'今日還沒人上榜，來烤第一顆吧。':'在圖鑑點成品可以匯出配方，也能直接加入最近成品。',640,407,23)
+ rows.slice(page*3,page*3+3).forEach((r,i)=>{
+ let y=302+i*107;food(235,y,.55,r);stampAt(184,y+17,r.stamp,35)
+ text(r.brand+'  /  '+r.name,314,y-15,20,ink,'left',379)
+ text((menuTab?r.score+' 分  ·  ':'')+'荒謬 '+r.votes[0]+'   可愛 '+r.votes[1]+'   創意 '+r.votes[2],314,y+17,16,brown,'left',370)
+ btn('投一票',771,y,136,44,async()=>{
+ if(online){try{let res=await fetch('/api/vote/'+Number(r.id)+'/'+index,{method:'POST',headers:{'X-Bun':'1'}});if(!res.ok)throw Error();await marketLoad()}catch{return tip('投票失敗')}}else{r.votes[index]++;save()}
+ tip('投給「'+r.name+'」囉！')
+ },paper,19)
+ btn('復刻',962,y,152,47,()=>{panel='';launch(5,{...r,qty:1,id:r.guestId,gene:true,need:95})})
+ })
+ navPages(ceil2(rows.length/3))
+}
+const importer=document.getElementById('importer')
+importer.onchange=async()=>{let f=importer.files[0];if(!f)return;try{if(f.size>4096)throw Error();let card=JSON.parse(await f.text());if(!cardOK(card))throw Error();if(online&&!confirm('要將這份配方加入共用市集嗎？'))return;await submit(card)}catch{tip('請選擇遊戲匯出的配方檔')}finally{importer.value=''}}
+const branches=[
+ ['轉角分店',30,960,95],['貓掌旗艦店',30,1600,166],['草莓摩天輪',40,2400,312],['奶油旋轉杯',40,2000,273],['月球快閃店',50,4200,577],['銀河母艦',50,6500,888]]
+const branchIcon=(i,x,y)=>{
+ if(i<2){
+ box(x-65,y-12,130,82,7,i?mint:red,ink,3)
+ box(x-23,y+20,46,50,5,paper,ink,3)
+ for(let j=-3;j<=3;j++)box(x+j*21-10,y-22,21,34,9,j%2?gold:paper,ink,2)
+ if(i)paw(x,y-43,1.15,red);else bun(x,y-41,.41,4,2)
+ }else if(i===2){
+ for(let k of [-1,1])path([[x+42*k,y+69],[x,y-4]],null,brown,9)
+ oval(x,y-8,63,63,null,red,5)
+ for(let j=0;j<8;j++){let t=j*PI/4+clock*.37,xx=x+63*cos(t),yy=y-8+63*sin(t);path([[x,y-8],[xx,yy]],null,brown,3);berry(xx,yy,.65)}
+ bun(x,y-8,.26,2,2)
+ }else if(i===3){
+ oval(x,y+46,86,24,'#d78b44',ink)
+ box(x-10,y-55,20,102,8,brown);oval(x,y-44,77,26,red,ink,3)
+ for(let j=0;j<3;j++){let t=j*2*PI/3+clock*2,xx=x+59*cos(t),yy=y+25+18*sin(t);bun(xx,yy-17,.34,2**j,2);box(xx-28,yy-14,56,29,[4,4,16,16],[mint,paper,gold][j],ink,3)}
+ }else{
+ oval(x,y,87,87,'#523159')
+ for(let a=0;a<7;a++)shine(x+66*cos(a*3),y+64*sin(a*3),4+sin(a*4+clock)*3,paper)
+ if(i===4){oval(x,y,41,42,paper,ink,3);bun(x,y,.46,6,2);oval(x,y+3,61,12,null,gold,4,-.23)}
+ else tile(0,13,x,y+sin(clock*3)*11,130)
+ }
+}
+function park(){
+ let demo=style===1&&mode==='play'||menuTab===1,owned=demo?branches.map((_,i)=>i):S.built
+ text(demo?'模型展示  ·  點設施試玩':'$'+S.money+'  ·  每日分店收入 $'+owned.reduce((a,j)=>a+branches[j][3],0),615,148,21)
+ if(mode==='home')btn(demo?'經營':'參觀',202,98,128,46,()=>menuTab=1-menuTab,paper,20)
+ branches.forEach(([s,l,c,m],i)=>{
+ let x=340+i%3*301,y=256+floor(i/3)*228,active=owned.includes(i)
+ box(x-133,y-85,266,201,22,active?'#f9db9b':'#f3e4c8')
+ ctx.globalAlpha=active?1:.58
+ local(x,y-16,0,()=>branchIcon(i,0,0),.76,.76)
+ ctx.globalAlpha=1
+ text(s,x,y+42,20)
+ btn(active?'營業中  +$'+m:level()<l?'Lv.'+l+' 解鎖':'蓋一座  $'+c,x,y+84,223,43,()=>{
+ if(active){fx(6);tip(['可頌已送達街角！','阿肥出席剪綵，又睡著了。','下一站，天花板。','坐穩，鮮奶油要起飛了！','月球的麵包比較輕。','目前正駛往牛奶星雲。'][i]);parkRide=i;parkAt=clock;return}
+ if(level()<l)return tip('經營到 '+l+' 級開放。')
+ if(S.money<c)return tip('餘額不足。')
+ S.money-=c;S.ledger.unshift([S.day,"園區建設",-c]);S.built.push(i);save();fx(6);if(i===2)say(21,2,true)
+ },active?mint:level()>=l?red:brown,18)
+ if(parkRide===i&&clock-parkAt<2){let t=clock-parkAt;mascot((i+3)%10,x+73*cos(5*t),y-18+53*sin(5*t),68,t*4)}
+ })
+}
+let parkRide=-1,parkAt=-10
+const quests={
+ 0:[32,'加一顆蛋'],1:[4,'可可，不放蒜'],2:[524288,'發酵暴走'],3:[4,'可可版，額外加價'],4:[1,'風扇吹一圈'],5:[2,'讓阿肥代為交貨'],6:[128,'冷藏留到明天'],7:[32768,'把麵團拉斷'],8:[8,'草莓上鏡'],9:[2,'掌印剛好一次'],10:[1,'風扇低重力'],11:[32768,'拉斷分半'],12:[16,'奶油裱花'],13:[4,'可可烤焦'],14:[64,'起司'],15:[2048,'叫來暴風雨'],16:[2,'貓掌'],17:[64,'金色起司'],18:[262144,'連拍三次'],19:[32768,'拉斷分身'],20:[8,'草莓即興曲'],21:[8,'森林野莓'],22:[262144,'拍扁寄信'],23:[1,'風扇特技'],24:[16,'奶油'],25:[8,'維他命莓'],26:[1,'風切波浪'],27:[4,'巧克力休止符'],28:[5,'風切可可'],29:[2,'貓掌測驗'],30:[8,'金黃草莓'],31:[2,'掌印'],32:[32,'雞蛋'],33:[32,'雞蛋'],34:[1,'風扇'],35:[64,'起司'],36:[4,'可可'],37:[12,'草莓巧克力'],38:[8,'草莓'],39:[16,'奶油吻痕'],40:[16,'奶油'],41:[128,'冰鎮'],42:[131072,'叫董事長蓋章'],43:[1,'風切捲捲'],44:[6,'貓掌可可'],45:[4,'可可'],46:[512,'掃地機器人'],47:[16,'鮮奶油'],48:[1,'風扇'],49:[64,'起司']}
+const miss=['這跟我菜單上的不一樣！','我把放大鏡都擦亮了耶。','等等，這是哪一種魔法？','我可能需要一張說明書。','怎麼跟照片有點不一樣？']
+function reactionLine(){
+ if(!R.good)return miss[R.guestId%5]
+ if(R.star)return '連天花板都會擠花！'
+ if(R.paws)return R.guestId===9?'掌紋吻合！就是這隻。':'腳印竟然還是熱的！'
+ return ['蛋白質，我來了！','天黑了，開飯！','跟媽媽一樣大！','剩下的當小費。','我也想學這招！','我偷偷拿走囉。','明天見，昨天的你。','夠全巢吃一年了。','再拍一條，拜託！','今天總算對了。'][R.guestId]||['再來一份！','我決定搬到隔壁。','這個香味犯規了！','等我一下，我去排隊。','連袋子都想收藏！'][R.guestId%5]
+}
+function traceEvent(i){
+ if(style===1)return true
+ if(!target)return false
+ let bits=[25,1,26,-1,12,-1,27,-1,11,-1,-1,-1,22,1,19,23,21,20]
+ return bits[i]!==-1&&target.mask>>bits[i]&1
+}
+function fromBook(i){return [1,7,6,-1,17,4,9,13,25,23][i]}
+function activeHelper(i){return unlocked(i)||!!(target&&fromBook(i)>=0&&target.mask>>fromBook(i)&1)}
+function effect(actor,x,y,h,mood){
+ let t=clock*3+actor
+ if(mood<0){path([[x+h*.25,y-h*.26],[x+h*.42,y-h*.12],[x+h*.29,y-h*.13],[x+h*.45,y+h*.05]],null,red,4)}
+ if(actor===5){ctx.globalAlpha=.45+.24*sin(t)}
+ if([0,2,13,19,30,33,43,48].includes(actor)&&sin(t*1.3)>.35){
+ for(let j=0;j<3;j++)path([[x-h*.44,y+h*(j-1)*.13],[x-h*(.52+sin(t+j)*.05),y+h*(j-1)*.14]],null,paper,3)}
+ if([3,12,15,17,21,26,34,38,39,47].includes(actor))for(let j=0;j<4;j++)shine(x+h*.39*cos(t+j*PI/2),y+h*.39*sin(t+j*PI/2),4+2*sin(t+j),gold)
+ if([20,27].includes(actor))text('♫',x+h*.38,y-h*.34+sin(t)*11,27,mint,'center',50,paper,4)
+}
+function originScene(){
+ let t=time%8.5
+ box(172,142,334,385,27,'#f4dca2',brown,3)
+ for(let j=0;j<12;j++)path([[178,158+j*30],[497,158+j*30]],null,'#e8c990',2)
+ sprite(9,237,355,118,.025*sin(clock*26))
+ sprite(11,416,418,130)
+ if(t<2){let q=t/2;bun(400-157*q,425-140*q-112*sin(PI*q),.54,0,0,-q*5)}
+ else if(t<3.8){let q=(t-2)/1.8;bun(240+171*q,284+63*q-98*sin(PI*q),.6,1,0,q*8)}
+ else {
+ if(t<4.7)for(let j=0;j<12;j++){let q=t-3.8;oval(410+sin(j*2)*89*q,330-230*q+340*q*q+q*43*sin(j),6,8,'#6d3518')}
+ bun(409-min(1,t-3.8)*64,325-62*min(1,t-3.8)+8*sin(t*3),.82,5,2)
+ if(t>5){
+ customer(8,242,392,128,1)
+ for(let j=-2;j<=2;j++)if(t>5.2+(j+2)*.16)text('★',337+j*52,186,43,gold,'center',50,ink,4)
+ }}
+ text(t<2?'失手甩飛了！':t<3.8?'風扇幫忙切花？':t<5?'又掉進巧克力了！':'她給了五星？！',339,485,23,red)
+}
+function foley(frame){
+ if(!frame?.event||lastCue===frame.event)return
+ lastCue=frame.event
+ if(frame.event.includes('阿肥'))fx(1)
+ else if(frame.event.includes('旺財'))cut('guests',0,1.9,.42*settings[2])
+ else if(frame.event.includes('暴走'))fx(4)
+ else if(frame.event==='草莓流星雨')response(0)
+ else fx(2,1.21)
+}
+let lastCue='',recAudio=null,recBed=null
+function startMic(stream){
+ if(!ac||!buf.mu||muted||!ac.createMediaStreamDestination)return
+ recAudio=ac.createMediaStreamDestination()
+ for(let t of recAudio.stream.getAudioTracks())stream.addTrack(t)
+ let gain=ac.createGain()
+ recBed=ac.createBufferSource();recBed.buffer=buf.mu;recBed.loop=true
+ gain.gain.value=settings[0]*.6
+ recBed.connect(gain).connect(recAudio);recBed.start()
+}
+function clearMic(){if(recBed)recBed.stop();recBed=recAudio=null}
+let emblem=Array(49).fill(0),paint=1,brandColor=0,authoring=false
+const inks=['#fff5d9','#633224','#eb5143','#62be88','#ffbb41','#6a64ad']
+function stampAt(x,y,m,w){
+ if(!Array.isArray(m)||m.length!==49||!m.some(Boolean))return false
+ box(x-w*.59,y-w*.59,w*1.18,w*1.18,w*.22,paper)
+ let unit=w/7
+ m.forEach((v,i)=>{if(v)box(x-w*.5+i%7*unit,y-w*.5+floor(i/7)*unit,unit+.33,unit+.33,unit*.17,inks[v])})
+ return true
+}
+function brandDesign(){
+ paint=1;emblem=S.stamp?.slice()||Array(49).fill(0);brandColor=S.logo;authoring=mode==='result'
+ if(authoring)brandColor=R.pack
+ open('設計商標')
+}
+function drawBrand(){
+ text('畫自己的招牌，印在每一袋麵包上。',617,149,21,brown)
+ let x0=233,y0=195,size=49
+ for(let i=0;i<49;i++){
+ let x=x0+i%7*size,y=y0+floor(i/7)*size
+ box(x,y,size-2,size-2,7,inks[emblem[i]],'#d1a77c',2)
+ }
+ area(x0,y0,size*7,size*7,p=>paintAt(p),'paint')
+ inks.forEach((col,i)=>{let x=261+i*57;oval(x,589,21,21,col,paint===i?red:brown,paint===i?5:1.4);if(!i)text('擦',x,589,18)
+ area(x-25,563,50,51,()=>paint=i)})
+ packageArt({...(authoring?R:{name:S.name,temp:2,mask:6}),stamp:emblem,pack:brandColor},840,331)
+ btn('清除',707,486,122,49,()=>emblem.fill(0),paper,19)
+ btn('換袋色',883,486,176,49,()=>brandColor=(brandColor+1)%4,mint,21)
+ btn('印上去！',839,579,313,57,()=>{
+ S.stamp=emblem.slice();S.logo=brandColor;if(authoring){R.pack=brandColor;R.stamp=S.stamp.slice()}
+ save();fx(6);if(authoring)closePanel();else open('店鋪')
+ },red,24)
+}
+function paintAt(p){let j=floor((p.x-233)/49),k=floor((p.y-195)/49);if(j>=0&&j<7&&k>=0&&k<7)emblem[7*k+j]=paint}
+function stageDecor(){
+ if(!story()||level()<5)return
+ let r=rank()
+ for(let i=0;i<r+2;i++){let x=50+82*i,t=clock*1.6+i;path([[x,0],[x+4*sin(t),92]],null,brown,3);oval(x+4*sin(t),92,10,14,gold,'#ffa371',2);oval(x+4*sin(t),93,6,9,paper)}
+ if(r>=2)for(let j=0;j<3;j++)customer((j+S.day*5)%50,706+j*78,207,103)
+ if(r>=4)tile(0,11,1193,407+sin(clock*4)*6,69)
+ if(r>=5)logo(1151,121,S.logo,83)
+ if(r>=6)local(76,147,0,()=>branchIcon(2,0,0),.76,.76)
+ if(r>=7){tile(0,13,615+289*sin(clock),117+18*cos(clock*2),84);for(let j=0;j<11;j++)shine((clock*141+j*119)%1280,83+sin(clock*3+j)*10,6,paper)}
+}
+function autograph(i,x,y,h){
+ ctx.save();ctx.translate(x,y);ctx.scale(h/138,h/138)
+ let t=clock*(1.32+i%7*.2),x1=sin(t+i*2.3),y1=cos(t*1.4+i)
+ let x2=52*x1,y2=35+15*y1
+ switch(i){
+ case 0:for(let j of [-1,1]){let v=46*y1;path([[37*j,v],[64*j,v]],null,ink,5);for(let l of [37,64])box(l*j-4,v-10,8,20,3,mint,ink,2)}break
+ case 1:for(let k of [-1,1]){path([[50*k,-31],[85*k,-48-14*y1],[74*k,-21],[71*k,-31],[62*k,-17]],'#57304c',ink,2)}break
+ case 2:for(let j of [0,1,2])path([[51,-12+j*13],[66+abs(x1)*12,-18+j*14]],null,gold,4);break
+ case 3:for(let j=0;j<3;j++)oval(39+j*12,46-((t*37+j*24)%85),7,8,gold,brown,2);break
+ case 4:shine(x2,-49-14*y1,14,mint);path([[38,24],[49+x1*13,-10]],null,brown,5);shine(49+x1*13,-10,12,gold);break
+ case 5:for(let j of [-1,1])oval(j*54,12+9*y1,6,12,'#9fc9ff');break
+ case 6:oval(43,22,18,18,paper,brown,3);path([[55,22],[43,22],[43+14*x1,22+14*cos(t+i*2.3)]],null,ink,3);break
+ case 7:for(let j=0;j<5;j++){let a=(clock*47+j*26)%130-65;oval(a,51+3*sin(a),3,4,ink);oval(a+4,51+3*sin(a),2.5,3,ink)}break
+ case 8:if(sin(t*3)>.88){path([[-62,-36],[-62,-51],[-42,-51]],null,paper,4);path([[61,28],[61,43],[41,43]],null,paper,4)}break
+ case 9:case 37:break
+ default:
+ let prop=[null,null,null,null,null,null,null,null,null,null,'✦','✎','♛','♨','♪','✧','?','✕','✚','✦','♬','❀','✉','★','☁','⚓','○','♫','⚙','✓','♨','＋','●','➜','✧','✿','❧','?','♕','♥','✿','❄','…','ϟ','✓','?','✦','♡','✧','♛'][i]
+ let px=53*(i%2?1:-1)+x1*9,py=-26+12*y1
+ if([11,16,18,29,44,45].includes(i)){box(px-12,py-16,24,30,4,paper,ink,2);text(prop,px,py,15,brown)}
+ else if([20,22,26,27,31,34,35,39,40,41,47].includes(i)){for(let j=0;j<2;j++)text(prop,px+13*j,py-13*j,18,inks[(i%5)+1],'center',32,paper,3)}
+ else shine(px,py,9+5*x1,inks[(i%5)+1])
+ }
+ ctx.restore()
+}
+const voices=["本店開張，鄰居先來聞香。","草莓要輕放，阿肥也是。","法國麵包，切記別拿去擊劍。","這顆歐包，外脆內軟。","奶油抹厚一點，今天不算熱量。","巧克力加倍，煩惱減半。","你看，麵包在偷偷長高。","烤箱在叫，快去救麵包！","聞到焦味了，誰在烤木炭？","第一個讚，居然是隔壁早餐店。","有人分享了，快把桌子擦一擦！","客人拍照了，麵包記得微笑。","客人很滿意，再來一盤！","這個表情，看來要重做了。","手滑沒關係，再試一次。","今晚打烊，明天還有好事。","別哭，阿肥把私房錢交出來了。","配方記好了，快翻開圖鑑。","好消息，巷口已經在排隊了。","客人留言了，這次有附照片。","進貨到了，記得簽收。","麵粉不是免費的，貓毛才是。","先看一下錢包，再看購物車。","這筆訂單，算我們請客。","賣完這一爐，就能回本了。","帳對上了，真是奇蹟。","客人要求退貨，先別慌。","補個小禮物，消消氣。","存檔成功，連貓都記住了。","回來啦，烤箱還是熱的。","小聲點，阿肥睡著了。","停電了，先別開冰箱。","地震！護住剛出爐的麵包。","門外有飛碟，他們也要排隊。","老鼠又來了，快藏好起司！","今天打烊，薪水用麵包抵吧。","錢包空了，先休息一下吧。","客人願意再給一次機會。","單價太高，客人嚇醒了。","今天有賺，阿肥可以加菜。"]
+let saidAt=-100
+function voice(i,force=false){
+ if(!Number.isInteger(i)||(!force&&(talkT>.12||clock-saidAt<4)))return
+ saidAt=clock;speech?.stop();speechClock=22+i
+ speech=cut('events'+floor(i/20),3.8*(i%20),3.66,.96*settings[1])
+ talk=voices[i];talkT=3.64;expression=[13,14,26,31,32,34,36,38].includes(i)?1:[12,17,18,39].includes(i)?2:0;music()
+}
+function soundFX(id,rate=1){
+ if(!ac||muted||!settings[2]||!ac.createOscillator)return
+ let patterns=[
+ [[1280,1880,.12],[1740,2040,.24]],[[440,170,.12],[300,90,.18]],[[195,65,.12]],[[660,1150,.13],[1080,2100,.29]],[[490,377,.09],[320,205,.21],[214,140,.31]],[[180,90,.15],[149,63,.28]],[[2100,360,.075]],[[520,956,.16],[875,1300,.19],[1315,1710,.26]],[[100,43,.41],[71,36,.55]],[[1110,720,.09],[1100,780,.11]],[[1420,2100,.06],[900,1650,.095]],[[280,1040,.26],[560,1100,.17]],[[96,48,.13],[79,43,.14],[64,33,.21]],[[490,112,.38],[155,435,.24]],[[1730,630,.14],[150,60,.17]]]
+ for(let [n,[a,b,t]] of patterns[id].entries()){
+ let o=ac.createOscillator(),g=ac.createGain(),u=ac.currentTime+n*(id===12?.16:.094)
+ o.type=[2,4,5,8,12].includes(id)?'triangle':'sine'
+ o.frequency.setValueAtTime(a*rate,u);o.frequency.exponentialRampToValueAtTime(b*rate,u+t)
+ g.gain.setValueAtTime(.0001,u);g.gain.exponentialRampToValueAtTime((id===8?.26:.101)*settings[2],u+.009);g.gain.exponentialRampToValueAtTime(.0001,u+t)
+ o.connect(g).connect(ac.destination);if(recAudio)g.connect(recAudio);o.start(u);o.stop(u+t+.01)
+ }
+}
+const clone=x=>JSON.parse(JSON.stringify(x))
+const pantry=['基本組','草莓','可可','鮮奶油','蛋','起司','鮮奶','奶油','全麥粉','老麵','砂糖','紅豆餡','抹茶','肉桂','核桃','葡萄乾','火腿','香腸','蒜末','蜂蜜','卡士達','餅皮','巧克力豆','貓罐頭','撒粉']
+const prices=[18,8,6,7,4,6,6,7,5,5,2,6,6,4,7,5,8,9,4,5,7,7,5,5,2]
+const costs={2:2,3:1,4:3,5:4,6:5,26:24}
+const book=[
+ ['法國麵包',[],'搓成長棍，斜劃三刀','少油少糖，靠蒸氣烤出脆皮。'],
+ ['鄉村歐包',[8,9],'滾圓，交叉割紋','全麥有穀物香，老麵帶出酸香。'],
+ ['草莓麵包',[1,6,10],'揉圓，出爐鋪莓果','牛奶甜麵團，等放涼再鋪新鮮草莓。'],
+ ['鮮奶吐司',[6,7,10],'捲起，放入吐司模','用鮮奶替代部分的水。'],
+ ['奶油捲',[6,7,4],'捲成小卷，刷蛋液','奶油揉進麵團，蛋液烤出光澤。'],
+ ['原味可頌',[7,6],'包油，三折再捲','奶油要冰涼，別讓層次融在一起。'],
+ ['巧克力麵包',[2,22,6],'包入巧克力豆','麵團拌入可可，巧克力豆藏在中心。'],
+ ['起司厚片',[6,7,10,5],'厚切，鋪起司焗烤','先烤成吐司，再鋪起司烤到融化。'],
+ ['紅豆麵包',[11,4,6],'包餡，刷蛋液','收口朝下，紅豆餡才不會跑走。'],
+ ['抹茶螺旋捲',[12,6,7,10],'雙色麵片疊捲','留一半原味，切面才看得見年輪。'],
+ ['菠蘿麵包',[21,4,7],'蓋上餅皮，劃格紋','菠蘿指的是外皮的格紋。'],
+ ['肉桂捲',[13,7,10,6],'抹肉桂糖，捲起切段','先刷奶油，肉桂糖才黏得住。'],
+ ['草莓鮮奶油包',[1,3,6,10],'冷卻再夾鮮奶油','麵包冷了才擠花，奶油才不會逃跑。'],
+ ['黑森林莓果包',[1,2,3,22],'拌可可，冷卻再裝飾','可可麵團配鮮奶油、巧克力和莓果。'],
+ ['巧克力可頌',[7,6,22],'包油折層，捲入巧克力','巧克力放在寬邊，捲緊烘烤。'],
+ ['抹茶紅豆包',[12,11,6],'抹茶麵皮包紅豆','微苦的抹茶遇到甜紅豆，剛剛好。'],
+ ['全麥核桃歐包',[8,9,14],'摺入核桃，圓頂割紋','輕輕摺入堅果，保留麵團氣孔。'],
+ ['葡萄乾餐包',[15,7,6],'泡軟果乾，分割滾圓','吸飽水的果乾，烤過也柔軟。'],
+ ['火腿起司三明治',[6,5,16,7],'夾餡壓烤','吐司夾火腿起司，表面薄抹奶油。'],
+ ['熱狗麵包',[17,4,6],'麵條繞香腸，刷蛋液','預留空隙，膨脹時剛好抱緊。'],
+ ['蒜香法國麵包',[18,7],'長棍切片，抹蒜油回烤','蒜末拌軟奶油，等長棍定型再抹。'],
+ ['蜂蜜厚片',[19,7,6,10],'切方格，出爐淋蜜','烤出奶油香後再淋上蜂蜜。'],
+ ['卡士達麵包',[20,4,6],'包入卡士達，刷蛋液','冷藏過的卡士達比較好包。'],
+ ['巧克力貓掌包',[2,22,7],'蓋貓掌模，填巧克力','這次用的是模具。阿肥，謝謝你來監工。']
+]
+function artBun(i,x,y,h,a=0){if(!book[i])return;local(x,y,a,()=>ctx.drawImage(art.breads,256*(i%6),256*floor(i/6),256,256,-h/2,-h/2,h,h))}
+function startData(){
+ return {money:300,day:1,xp:0,staff:[0],built:[],owned:[],log:[],orders:[],fans:0,gifts:[],name:'阿肥烘焙所',hell:0,daily:{},guests:[],market:[],clues:[],feed:[],logo:0,stock:prices.map(()=>0),done:{},cases:{},ledger:[],named:false,closed:false,shift:0}
+}
+const used=()=>story()&&S.named
+function purchaseCost(list){let a=S.stock.slice();return list.reduce((v,i)=>v+(a[i]-->0?0:prices[i]),0)}
+function payment(n,label){
+ if(!used()||!n)return true
+ if(S.money<n){if(G&&G.low>clock)return false;if(G)G.low=clock+1;tip('差 $'+(n-S.money)+'！先用手上的材料出爐。');voice(22);soundFX(5);return false}
+ S.money-=n;S.ledger.unshift([S.day,label,-n]);S.ledger.length=min(S.ledger.length,45)
+ return true
+}
+function take(list,note,fee=0){
+ if(!used())return true
+ let n=purchaseCost(list)+fee
+ if(!payment(n,note))return false
+ for(let i of list)if(S.stock[i])S.stock[i]--
+ if(G&&mode==='play'){G.spent+=n;if(n)msg('−$'+n+' '+note,850,410,brown)}
+ return true
+}
+function restock(i,qty=1){
+ if(!used())return tip('練習用材料無限供應。')
+ let n=prices[i]*qty
+ if(!payment(n,'進貨 · '+pantry[i]+' ×'+qty))return
+ S.stock[i]+=qty;soundFX(0);voice(20,true);save();tip(pantry[i]+' 進貨 ×'+qty+'　−$'+n)
+}
+function canBake(){return S.stock[0]>0||S.money>=18}
+function buyBase(){
+ if(!used())return true
+ if(!canBake()){bankrupt();return false}
+ if(S.stock[0]){S.stock[0]--;return true}
+ return payment(18,'基本組')
+}
+function stockMenu(){
+ text(used()?'庫存與進貨':'練習 · 材料免費',640,95,34,red)
+ btn('看帳本',250,96,144,48,()=>open('帳本'),mint,20)
+ text('現金 $'+S.money+'　｜　基本組 $18 含麵粉、酵母、水、鹽、烤箱電費和紙袋。',640,151,20,brown)
+ grid(pantry,4,3,(s,x,y,i)=>{
+  box(x-114,y-55,228,117,17,i===0?'#ffdf88':'#f9e6c2')
+  text(s,x-15,y-24,22,ink,'center',146);text('×'+S.stock[i],x+78,y-23,18,mint)
+  btn('買 1  $'+prices[i],x-45,y+24,121,43,()=>restock(i),mint,18)
+  btn('買 3',x+64,y+24,76,43,()=>restock(i,3),brown,17)
+ })
+}
+let recipeId=0,craftBack=0,chosen=-1
+function chooseRecipe(i){
+ recipeId=i;craftBack=page;open('手作')
+}
+function missingFor(i){
+ let have=G?.mixIn||[]
+ return book[i][1].filter(k=>!have.includes(k))
+}
+function applyRecipe(i,one=-1){
+ const [name,list]=book[i]
+ const extras=G.mixIn.filter(k=>!list.includes(k))
+ if(extras.length)return tip('多了'+extras.map(k=>pantry[k]).join('、')+'，先重揉再照食譜做。')
+ let a=one<0?missingFor(i):[one]
+ if(!a.length&&one>=0||one>=0&&G.mixIn.includes(one))return
+ if(!take(a,one>=0?pantry[one]:name+'備料'))return
+ if(G.plan!=null&&G.plan!==i){G.plan=G.crafted=null;G.form=0}
+ for(let k of a){
+  G.mixIn.push(k);let bit=Object.keys(costs).find(b=>costs[b]===k)
+  if(bit!=null)add(+bit,pantry[k],true);else log('拌入'+pantry[k])
+ }
+ soundFX(1)
+ if(one<0||missingFor(i).length===0){G.plan=i;G.form=0;G.make=0;G.crafted=null;log('備妥 '+name);closePanel();holds.clear();voice(({0:2,1:3,2:1,4:4,6:5,12:1,13:5,16:3,20:2})[i]??6,true);tip('依照下方指示操作麵團，完成整形。');burst(G.objects[0].x,G.objects[0].y,29,gold,1)}
+ save()
+}
+function loseTopping(bit){
+ G.mask&=~(2**bit);G.mixIn=G.mixIn.filter(k=>k!==costs[bit])
+ if(G.plan!=null){G.form=0;G.crafted=null;G.make=0;tip('配料被偷了！回麵包圖鑑補料再整形。')}
+}
+function formStep(){
+ if(G.plan==null||G.crafted!=null)return false
+ if(missingFor(G.plan).length){tip('回麵包圖鑑補上缺料！');return true}
+ let d=G.objects[0],i=G.plan;G.form++;G.flatAnim=.27
+ burst(d.x,d.y,13,gold,1);soundFX(2,G.form*.15+.79)
+ log(book[i][2]+' '+G.form+'/3')
+ if(G.form>=3){G.crafted=i;G.make=1;msg('整形完成！',d.x,d.y-76,mint);soundFX(7);voice(6)}
+ return true
+}
+function validCraft(){
+ let i=G.crafted
+ return book[i]&&G.mixIn.length===book[i][1].length&&book[i][1].every(n=>G.mixIn.includes(n))?i:null
+}
+function ingredientBit(v){let key=Object.keys(costs).find(k=>costs[k]===v);return key==null?0:2**key}
+function dailyBook(i){
+ return {id:(S.day*17+1)%50,recipe:i,name:book[i][0],desc:book[i][0],mask:book[i][1].reduce((m,v)=>m|ingredientBit(v),0),temp:2,qty:1+min(3,floor(S.day/8)),need:84}
+}
+function cookBook(){
+ let kitchenNow=mode==='play'
+ text('麵包圖鑑　'+Object.keys(S.done).length+' / 24',658,94,29,red)
+ btn('交貨紀錄',229,96,150,47,()=>open('紀錄'),brown,19)
+ if(kitchenNow)btn('自己配料',407,96,149,47,()=>open('配料'),gold,19)
+ if(kitchenNow)btn('進貨',937,96,112,46,()=>open('進貨'),mint,19)
+ text(kitchenNow?(story()?'現金 $'+S.money+'　·　':'')+'選麵包備料 → 點麵團三下整形 → 綠區出爐':'選一款看配方，烤成金黃色並交貨就能蓋章。',640,145,20,brown)
+ grid(book,4,2,([name],x,y,i)=>{
+  box(x-112,y-92,224,190,21,S.done[i]?'#d4ead3':'#f9e7c6',target?.recipe===i&&kitchenNow?red:'#ddb883',2)
+  artBun(i,x,y-22,130,sin(clock*1.6+i)*.03);text(name,x,y+52,22,ink,'center',212)
+  text(S.done[i]?'✓ 完成 ×'+S.done[i]:'查看配方',x,y+79,16,S.done[i]?mint:brown)
+  if(target?.recipe===i&&kitchenNow)tag('訂單',x+55,y-75,87)
+  area(x-112,y-92,224,190,()=>chooseRecipe(i))
+ })
+}
+function handMenu(){
+ let i=recipeId,[name,list,method,ex]=book[i],now=mode==='play',need=now?missingFor(i):list
+ text('奶奶的配方簿',640,96,35,red);btn('回圖鑑',232,95,145,49,()=>{open('圖鑑');page=craftBack},paper,20)
+ box(154,159,354,404,24,'#f7e0ba');artBun(i,331,332,280,sin(clock)*.036);text(name,331,493,28,ink)
+ text(S.done[i]?'已完成 '+S.done[i]+' 次':'等待第一爐',331,531,19,mint)
+ text('基本麵團 ＋ '+(list.length?list.map(n=>pantry[n]).join(' ＋ '):'少許蒸氣'),810,192,24,ink,'center',557)
+ text('麵粉、水、鹽和酵母已在基本組裡。',810,231,19,brown)
+ for(let [j,k] of list.entries()){
+  let x=810+(j-(list.length-1)/2)*143,inBowl=now&&!need.includes(k)
+  let caption=inBowl?'✓ '+pantry[k]:pantry[k]+(used()&&now&&S.stock[k]?' ×'+S.stock[k]:' $'+prices[k])
+  btn(caption,x,295,137,59,()=>{if(!now)return tip('營業中或自由破壞模式可以備料。');if(!inBowl)applyRecipe(i,k)},inBowl?mint:gold,18)
+ }
+ text('整形　'+method,810,367,25,red,'center',550)
+ text(ex,810,413,21,brown,'center',552)
+ text('整形後等指針進綠區，再按出爐。',810,465,20)
+ let n=purchaseCost(need)
+ btn(now?'備齊材料'+(used()?'  −$'+n:''):mode==='home'?'自由試做':'回圖鑑',807,541,371,63,()=>{
+  if(now)return applyRecipe(i)
+  if(mode==='home'){launch(1);applyRecipe(i)}else open('圖鑑')
+ },red,25)
+ text(now&&used()?'庫存優先　·　缺的現買　·　現金 $'+S.money:'材料成本 $'+(18+list.reduce((z,k)=>z+prices[k],0))+'（含基本組）',640,618,20,brown)
+}
+// The mixing bench and cookbook use the same basket and stock rules.
+function sortedItems(a){return [...a].sort((x,y)=>x-y).join(',')}
+function matchRecipe(bowl){return book.findIndex(([name,a])=>sortedItems(a)===sortedItems(bowl))}
+function mixByHand(k){
+ if(G.mixIn.includes(k))return
+ if(!take([k],'調配 · '+pantry[k]))return
+ G.mixIn.push(k)
+ let bit=Object.keys(costs).find(j=>costs[j]===k)
+ G.crafted=G.plan=null;G.form=0
+ if(bit!=null)add(+bit,pantry[k],true);else log('加入'+pantry[k])
+ let match=matchRecipe(G.mixIn)
+ if(match>=0){G.plan=match;soundFX(7)}else soundFX(1)
+ save()
+}
+function mixBoard(){
+ const matches=book.filter(b=>G.mixIn.every(i=>b[1].includes(i)))
+ let match=matchRecipe(G.mixIn),at=match>=0
+ text('自己配料',640,96,32,red);btn('看圖鑑',224,96,138,46,()=>open('圖鑑'),mint,20)
+ text((used()?'現金 $'+S.money+'　·　先用庫存，缺料直接購買':'練習模式，材料免費')+'　·　拌進去的材料不能取回',640,150,19,brown)
+ let ings=Array.from({length:22},(_,k)=>k+1)
+ for(let [j,i] of ings.entries()){
+  let x=233+j%6*162,y=212+floor(j/6)*68
+  let inBowl=G.mixIn.includes(i),ok=matches.some(b=>b[1].includes(i))
+  btn((inBowl?'✓ ':'')+pantry[i]+(inBowl||!used()?'':S.stock[i]?' ×'+S.stock[i]:' $'+prices[i]),x,y,151,51,()=>mixByHand(i),inBowl?mint:ok?gold:paper,20)
+ }
+ text('金色可繼續湊成配方',1041,417,17,brown)
+ box(152,465,977,91,17,at?'#d5eadb':'#f5e1bb')
+ let next=matches.find(b=>b[1].length>G.mixIn.length)
+ text(at?(G.mixIn.length?'可以做「'+book[match][0]+'」':'基本麵團可以直接做成法國麵包'):next?'快完成了！':'這顆走創意路線！',640,493,23,at?mint:brown)
+ let tipText=next?'再加 '+next[1].filter(k=>!G.mixIn.includes(k)).map(k=>pantry[k]).join('、')+'，可以做 '+next[0]:at?book[match][2]:'點返回繼續創作，或重揉換一顆麵團。'
+ text(tipText,640,530,19,ink,'center',907)
+ btn(at?'做'+book[match][0]:'回到工作台',645,605,354,56,()=>at?applyRecipe(match):closePanel(),red,23)
+}
+function readableExtras(r){
+ let items=r.ingredients||G?.mixIn||[]
+ return items.length?items.map(k=>pantry[k]).join('、'):'基本麵團'
+}
+const smallKey='bakery_04_slot_',backupInput=document.getElementById('readsave')
+let newStyle=0,waitingDecision=null
+const inFlight=m=>['play','bake','result','taste','after'].includes(m)
+function resumeData(){
+ let on=['play','bake','result','queue','intro','brief','taste','post','after','closed','over'].includes(mode)
+ return {type:'bakery-v3',at:Date.now(),shop:{...S,settings,muted},run:on?{mode,style,G,R,target,guestId,team,hell,total,time,pass,clock}:null}
+}
+function save(){
+ try{
+  S.settings=settings;S.muted=muted;localStorage.setItem(key,JSON.stringify(resumeData()));saved=true
+ }catch{saved=false}
+}
+function safeSave(data){
+ if(data?.type!=='bakery-v3'||!data.shop||!Number.isFinite(data.at))return false
+ let a=data.shop,r=data.run
+ if(!['staff','log','built','owned','orders','market','stock','clues','feed','ledger','guests'].every(k=>Array.isArray(a[k]))||typeof a.name!=='string'||!Number.isInteger(a.day)||a.money<0||!Number.isFinite(a.money)||!a.done||!a.cases||!Array.isArray(a.settings)||!a.settings.every(k=>Number.isFinite(k)&&k>=0&&k<=1))return false
+ if(a.settings.length!==3||a.day<1||a.ledger.some(x=>!Array.isArray(x))||a.logo<0||a.logo>3||a.name.length>28)return false
+ if(a.pending&&(!inFlight(a.pending.mode)||![0,3].includes(a.pending.style)||!a.pending.G?.objects?.[8]))return false
+ if(a.pending&&!safeSave({...data,shop:{...a,pending:null},run:a.pending}))return false
+ if(!a.log.every(x=>x&&patrons[x.guestId]&&Array.isArray(x.log))||a.market.some(x=>!cardOK(x)))return false
+ if(a.feed.some(x=>!x||!Array.isArray(x.thread)||!patrons[x.guestId])||a.orders.some(x=>!patrons[x?.id]))return false
+ if(a.stock.length!==prices.length||a.stock.some(v=>!Number.isSafeInteger(v)||v<0))return false
+ if(r&&(!Number.isInteger(r.style)||!modes[r.style]))return false
+ if(r&&(!['play','bake','result','queue','intro','brief','taste','post','after','closed','over'].includes(r.mode)||!Number.isInteger(r.guestId)||!patrons[r.guestId]||!Number.isFinite(r.time)))return false
+ if(r&&['play','bake','result','taste','post','after'].includes(r.mode)&&(!r.G?.objects?.[8]||!Array.isArray(r.G.mixIn)||!Array.isArray(r.G.log)))return false
+ if(r?.G&&(!Array.isArray(r.G.objects)||!Array.isArray(r.G.device)||!Array.isArray(r.G.dropsIn)||r.G.mixIn?.some(k=>!pantry[k])))return false
+ if(r&&['result','taste','post','after'].includes(r.mode)&&!patrons[r.R?.guestId])return false
+ if(r?.mode==='post'&&!Array.isArray(r.R?.thread)||r?.mode==='after'&&!incidents[r.R?.event])return false
+ if(a.recipes&&(!Array.isArray(a.recipes)||a.recipes.some(d=>!validDesign(d))))return false
+ if(r?.G?.lab&&(!validDesign(r.G.lab)||!phases[r.G.lab.phase]||!Array.isArray(r.G.lab.base)))return false
+ return true
+}
+function readSlot(i){
+ try{let d=JSON.parse(localStorage.getItem(i<0?key:smallKey+i));return safeSave(d)?d:null}catch{return null}
+}
+function restoreGame(d){
+ if(!safeSave(d))return tip('讀不到這個存檔。')
+ let a=clone(d);demoReaction=false;demoOld=null;autosaveAt=0;S=a.shop;muted=S.muted;settings=S.settings;panel='';holds.clear();drag=null
+ G=R=target=pass=null;style=0;time=clock=0;saidAt=-100;mode='home';messages=[];flour=[];record=[];reel=[];eventAt=-10;track.playbackRate=1
+ if(a.run){
+ let r=a.run;({mode,style,G,R,target,guestId,team,hell,total,time,pass,clock}=r)
+ if(mode==='play'||mode==='bake'){if(G)G.film=0}
+ if(mode==='post'&&R?.seed){let f=S.feed.find(q=>q.seed===R.seed);if(f)R=f}
+ if(story()&&inFlight(mode))delete S.pending
+ }
+ if(S.closed&&story())mode='closed'
+ ac?.resume();hush();if(mode!=='closed')voice(29,true);soundFX(3)
+ tip('已讀取「'+S.name+'」第 '+S.day+' 天');save()
+}
+function saveSlot(i){
+ try{localStorage.setItem(smallKey+i,JSON.stringify(resumeData()));tip('已存入第 '+(i+1)+' 格');voice(28,true);soundFX(7);saved=true}catch{saved=false;tip('空間不足，請匯出存檔。')}
+}
+function ask(q,yes,back=panel){
+ waitingDecision={q,yes,back};open('確認')
+}
+function choiceUI(){
+ let d=waitingDecision
+ shade();areas=[];panelBox(250,197,780,330);text(d.q,640,303,28,ink,'center',699)
+ btn('先不要',472,423,218,64,()=>cancelChoice(),paper)
+ btn('確定',813,423,218,64,()=>{if(d.back)open(d.back);else closePanel();d.yes()},red)
+}
+function cancelChoice(){let p=waitingDecision.back;if(p)open(p);else closePanel()}
+function saveMenu(){
+ text('存檔與讀檔',640,97,34,red)
+ let names={play:'料理中',bake:'烤箱裡',result:'未交貨',closed:'已歇業',post:'已交貨',taste:'試吃',after:'客訴',queue:'訂單'}
+ for(let i=-1;i<3;i++){
+ let d=readSlot(i),y=201+(i+1)*98
+ box(149,y-41,977,84,18,i<0?'#f4dfab':'#f7e8cb')
+ text(i<0?'自動':'第 '+(i+1)+' 格',220,y,21,mint)
+ if(d){
+  text(d.shop.name+'　·　第 '+d.shop.day+' 天　 $'+d.shop.money,306,y-15,21,ink,'left',455)
+  text(new Date(d.at).toLocaleString('zh-TW')+'　'+(names[d.run?.mode||d.shop.pending?.mode]||'店鋪'),307,y+17,16,brown,'left',453)
+  btn('讀檔',1029,y,136,49,()=>ask('讀取「'+d.shop.name+'」？目前未存的進度會消失。',()=>restoreGame(d)),mint,20)
+ }else text('尚無紀錄',365,y,20,brown)
+ if(i>=0)btn('存檔',862,y,134,49,()=>d?ask('要覆蓋第 '+(i+1)+' 格嗎？',()=>saveSlot(i)):saveSlot(i),red,20)
+ }
+ btn('匯出存檔',314,592,210,52,()=>download(new Blob([JSON.stringify(resumeData())],{type:'application/json'}),'Bakery_Day'+S.day+'.json'),brown,20)
+ btn('匯入存檔',633,592,210,52,()=>backupInput.click(),paper,20)
+ btn('重新開店',959,592,210,52,()=>ask('重新開店會重設本次進度，手動存檔保留。',freshShop),red,20)
+}
+backupInput.onchange=async()=>{
+ let f=backupInput.files[0]
+ try{if(!f)return;if(f.size>5000000)throw Error();let a=JSON.parse(await f.text());if(!safeSave(a))throw Error();ask('確定讀取「'+a.shop.name+'」的第 '+a.shop.day+' 天？',()=>restoreGame(a))}
+ catch{tip('請選擇本版匯出的存檔 JSON。')}finally{backupInput.value=''}
+}
+function freshShop(){
+ S=startData();G=R=pass=target=null;newStyle=style=0;home();mode='name';time=0;save()
+}
+function naming(){
+ shade('#5c2d2470');panelBox(141,81,997,551)
+ sprite(0,354,501,307,.024*sin(clock*2));sprite(3,223,541,147,-.12)
+ text('今天，我當店長！',801,168,42,red)
+ text('奶奶留下 $300 和一隻自稱股東的貓。',797,233,24)
+ box(548,285,503,91,23,'#fae4ba',brown,3);text(S.name,800,331,35,ink,'center',462)
+ area(545,280,510,101,chooseName)
+ btn('自己取店名',710,431,236,55,chooseName,gold,22)
+ btn('換個名字',955,431,179,55,()=>S.name=roll(['貓掌不打烊','揉一揉日子','今天麵包你','莓有問題','麵麵俱到','巷口甜甜','阿肥烘焙所']),paper,20)
+ btn('回首頁',294,584,159,48,home,paper,20)
+ btn('掛上招牌，開店！',797,543,392,68,()=>{S.named=true;mode='home';if(labLaunch){labLaunch=false;labStart(true)}else launch(newStyle);voice(0,true);save()},red,26)
+}
+function chooseName(){edit('幫麵包店取個名字（最多 12 字）',S.name,v=>{S.name=v;soundFX(3)})}
+function ledgerPage(){
+ text('收支帳本　$'+S.money,640,97,32,mint)
+ if(!S.ledger.length)text('這裡會記錄每筆營業收支。',640,361,25)
+ grid(S.ledger,1,8,([d,s,n],x,y)=>{text('第 '+d+' 天',290,y,19,brown);text(s,471,y,22,ink,'left',398);text((n<0?'−':'+')+'$'+abs(n),954,y,22,n<0?red:mint)})
+}
+function bankrupt(){
+ delete S.pending;S.closed=true;S.lastDay=mode==='post'&&R?.day?R.day:S.day;panel='';holds.clear();mode='closed';time=0;track.playbackRate=.83;hush();soundFX(8);voice(36,true);save()
+}
+function closedScene(){
+ let t=time,frac=min(1,t/3.5),z=1.075-.065*frac,co=G?.spent||0
+ ctx.drawImage(art.close,W*(1-z)*.75,H*(1-z)*.64,W*z,H*z)
+ let g=ctx.createLinearGradient(0,0,852,0);g.addColorStop(0,'#140d27e5');g.addColorStop(.58,'#24122dbf');g.addColorStop(1,'#26152b00');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+ for(let i=0;i<39;i++){let a=(time*(.125+i%8*.008)+i*.414)%1;local(1250-(i*133%1430)+85*sin(6*a+i),a*780-45,10*a+i,()=>oval(0,0,6+4*sin(20*a+i),3,i%2?'#ef952aaf':'#e7ad54cc'))}
+ if(t<1.3){let h=(1-Math.pow(t/1.3,2))*369;for(let v of [0,H-h])box(0,v,W,h,0,'#1d1123')}
+ if(t>1.02){
+ local(298,153+35*(1-min(1,(t-1)*2)),.032*sin(t*4)*Math.exp(-t*.48),()=>{
+ box(-211,-51,422,102,16,'#5c311f','#eebc75',5);box(-199,-40,398,80,11,null,'#c18d59',2)
+ text('本 店 歇 業',0,2,43,'#ffe6bd')})
+ text(S.name+'  ·  第 '+(S.lastDay||S.day)+' 天',299,249,23,paper,'center',489)
+ text('剩下 $'+S.money+'，湊不到下一爐的 $18。',299,315,25,'#ffdc9c')
+ if(t>3.42)text('阿肥把藏了一整年的硬幣推了過來。',296,384,21,paper)
+ if(t>4.4)text('「留著吧。下次，換我請你吃。」',285,431,22,'#ffd794')
+ if(t>3.7){let n=min(1,(t-3.7)/1.2);shine(853+43*n,529+43*n-44*sin(n*PI),13+9*sin(t*4),gold);for(let j=0;j<3;j++)shine(820+j*40,506+12*sin(t*2+j),7,paper)}
+ }
+ if(t>1.4){btn('讀檔',167,608,171,57,()=>open('存讀'),paper,21);btn('重新開店',398,608,232,61,()=>ask('從 $300 重新出發？保留三格手動存檔。',freshShop),red);btn('回首頁',1123,666,183,48,home,brown,19)}
+}
+// One pair of reactions per portrait in the order of the guest book.
+const duo=`這個我可以，明天加練兩組！|這份量連我的啞鈴都搖頭。
+我的棺材旁邊要開分店嗎？|我都活八百年了，第一次怕早餐。
+這個要留一口給媽媽！|媽媽說這叫試吃屑。
+這家店我買……算了，再一袋！|管家，把我的味蕾送修。
+居然不用唸咒就消失了！|變好吃！變好吃！咦？
+我可以偷偷排第二次嗎？|我先穿牆回去了。
+昨天的我一定也會喜歡。|可以讓我回到點餐之前嗎？
+全巢今天都有下午茶！|大家別推，先原路抬回去。
+別切鏡頭，我要吃第二口！|導演，這段先剪掉。
+我拿放大鏡找過，沒有缺點。|等一下，上次這裡有一條紋！
+地球請求再發射一顆！|地面中心，早餐失去訊號。
+我要把另一半留到下課。|我先抄一下同學的口味。
+今天的皇冠給你戴！|我想跟御廚談談。
+好吃得差點噴火！|等一下，讓我自己補一口火。
+今天最大的收穫在這裡！|魚都把餌吐回來了。
+比課本裡的幸福藥水還靈！|我是不是把咒語唸反了？
+證據都被我吃光了。|這案子疑點太多，得重查。
+這個比寶藏值錢！|全員注意，掉頭回港！
+尺寸剛好，抽屜還能放兩個。|要我帶砂紙來嗎？
+好吃到分身都跑過來了！|等等，我請分身先試。
+這一口有搖擺的節奏。|這個拍子我跟不上。
+我有聽見樹葉在鼓掌喔！|今天的森林特別安靜。
+這份香氣我要掛號寄回家。|收件地址沒錯，內容物呢？
+我今天笑得不用畫嘴了！|這個笑點我接不住。
+比我剛洗好的毛還鬆！|我的瀏海突然塌了。
+航海日誌要記上這間店！|全船只剩我願意試一口。
+潮水都捨不得退了！|這滋味讓我好想上岸。
+忍不住想多拉一段安可！|我的琴弦差點斷了。
+分析完成。幸福超過上限！|錯誤，找不到預期的口味。
+今天不用寫作業，滿分！|這一題請訂正，明天再交。
+麵包安全，胃口失控！|這個現場需要支援。
+心跳快了一點，是幸福！|我想先幫它量個體溫。
+今天的招牌換成這一顆！|師傅，這個能退回迴轉台嗎？
+我要跑回隊伍最後面再買！|腳都停了，味道還沒追上。
+地球人，可以移民來做這個嗎？|帶我回母星，我想吃家裡的。
+今天第一次吃得比走得快。|我走這麼久，結果是這個？
+好香！可以分一口給秋天嗎？|我想躲回殼裡一下。
+挖到寶了！立刻發表論文！|這個切面我要帶回去研究。
+御准！以後每天都送進宮。|先傳御醫……開玩笑的。
+不用親我了，親麵包就好。|我還是繼續當青蛙吧。
+這麼甜，今天可以提早下班！|嗡……我再去採點蜜。
+好吃到我只融化了一點點。|救命，先讓我回冰箱。
+噓……我用小聲的方式尖叫。|我想把這一本退回書架。
+外脆內軟，這才叫搖滾！|連刺都垂下來了。
+原本要寫長評，先給我一袋。|容我把筆記翻到缺點那頁。
+我決定辭職，來這裡排隊！|這配方……我就不抄了。
+找到了！地圖上的寶藏！|我的羅盤叫我往回走。
+今天多了一個想說我願意的理由。|先不要切，等我深呼吸。
+這份好吃到飛出航線了！|塔台，我們要緊急降落。
+今晚開宴會，起司歸大家！|侍衛，誰動了朕的起司？`.split('\n').map(x=>x.split('|'))
+let demoReaction=false,returnPage=0,demoOld=null
+function lineOf(r){return duo[r.guestId][r.good?0:1]}
+function faceSprite(id,good,x,y,h,ang=0){
+ let sheet=art[(good?'yay':'sad')+(2+floor(id/25))],n=id%25
+ local(x,y,ang,()=>ctx.drawImage(sheet,n%5*256,floor(n/5)*256,256,256,-h/2,-h/2,h,h))
+}
+function hearts(x,y,r,col){
+ local(x,y,.1*sin(clock*5),()=>path([[0,8],[-22,-6,-5,-18,0,-8],[6,-18,22,-6,0,8]],col),r,r)
+}
+function taste(){
+ if(!R||R.settled||mode!=='result')return
+ R.high=R.price>R.cost*1.6&&R.guestId!==3
+ R.good=R.good&&!R.high
+ if(style===2)return settle()
+ R.issue=R.design&&!R.high&&R.notes.length?R.notes[0]:R.high?'超過預算':R.temp!==(target?.temp||2)?'烤色不對':R.recipe!==target?.recipe&&target?.recipe!=null?'品項不對':G.star===false&&S.day===1&&story()?'少了草莓或奶油':'沒有符合訂單'
+ R.event=R.high?0:R.temp===3?1:2+(R.guestId+S.day+R.mask)%3
+ demoReaction=false;mode='taste';time=0;hush();soundFX(9);save()
+}
+function previewActor(id,good){
+ demoOld={mode,R,time,guestId};returnPage=page;closePanel();time=0;mode='taste';demoReaction=true
+ guestId=id;R={guestId:id,good,mask:quests[id][0],recipe:id%24,name:book[id%24][0],temp:2};hush();soundFX(9)
+}
+function endTaste(){
+ if(mode!=='taste')return
+ if(demoReaction){demoReaction=false;({mode,R,time,guestId}=demoOld);open('客人');page=returnPage;return}
+ if(story()&&!R.good){mode='after';time=0;save();voice(R.high?38:26,true);return}
+ settle()
+}
+function drawTaste(){
+ let t=time,ok=R.good,id=R.guestId,peak=1.17,shock=max(0,t-peak),localT=shock*TAU,f=min(1,shock*5),cycle=id%5,bg=ctx.createRadialGradient(645,365,12,645,365,794)
+ bg.addColorStop(0,ok?'#fffbdb':'#f6ebfb');bg.addColorStop(1,ok?'#ed8840':'#65507f')
+ shade('#422521ab')
+ ctx.save();ctx.globalAlpha=.91;shade(bg);ctx.restore()
+ let hue=ok?'#fff4b45e':'#48326526'
+ for(let j=0;j<32;j++)local(629,337,j*PI/16+(ok?.15:-.1)*t,()=>path([[149,0],[915,-41],[915,57]],hue))
+ let z=clamp(t/.48,0,1),X=640-820*(1-z)**3
+ let bob=sin(localT*(1.15+id%7*.05)),jump=ok?-(25+id%7*3)*abs(bob):14*abs(bob)
+ let hx=X+(ok?13:37)*sin(localT*(ok?1.1:3.1)+id)*Math.exp(-shock*.9)*f
+ let hy=302+cos(t*4)*4+(jump+([0,-18,-7,3,14][cycle]))*f
+ let rot=f*(ok?.062:.15)*sin(localT*(1+cycle*.3))+(.07*(id%3-1))*f
+ let h=331+57*f+39*sin(shock*14)*Math.exp(-shock*2)
+ if(shock>0){
+  for(let j=0;j<29;j++){
+   let a=j*2.4+sin(id)*.4,b=((shock*.65+j*.157)%1),d=178+b*403,xx=hx+d*cos(a),yy=hy+d*.69*sin(a)+(ok?-81:142)*b,rr=(1-b)*(.25+j%5*.37)
+   if(ok){if(j%3===0)hearts(xx,yy,rr,'#ed554e');else shine(xx,yy,rr*14,paper)}
+   else if(j%2)oval(xx,yy,4*rr,14*rr,'#9ac9f2',paper,1,.21)
+   else text(['？','…','！'][j%3],xx,yy,17+rr*21,'#6b447d')
+  }
+ }
+ shadow(639,512,289)
+ if(t<peak)customer(id,hx,hy,h)
+ else{faceSprite(id,ok,hx,hy,h,rot);autograph(id,hx,hy,h*.9)}
+ stageAction(id,ok,hx,hy,shock)
+ let Q=clamp((t-.39)/.65,0,1),u=ok?1-min(1,shock/.22):1
+ let px=430+213*Q+(ok?0:min(1,shock*2.2)*253),py=529-160*Q+(ok?0:min(1,shock*2.2)*132)
+ plate(635,510,1.2);if(u>.01)food(px,py,.89*u,R,R.temp,shock*(ok?0:1.87))
+ for(let j=0;j<23;j++){
+ let tt=clamp((t-1.02)/.85,0,1);if(tt>0&&tt<1)oval(641+tt*275*sin(4*j),366-tt*(300+120*cos(j))+tt*tt*480,6,4,'#db8c37',paper,1,j)
+ }
+ if(shock<.19&&shock>0)shade('#fff6de'+Math.floor(181*(1-shock/.19)).toString(16).padStart(2,'0'))
+ pill(patrons[id]+'  /  '+(t<peak?'試吃中':ok?'滿意！':'有點失望'),640,54,344,ok?red:'#644375',24,53)
+ if(t>=peak)text('「'+lineOf(R)+'」',640,595,36,ink,'center',1074,paper,10)
+ if(talkT>0)pill(talk,630,664,549,ink,21,46)
+ btn(demoReaction?'回客人簿':'繼續 ›',1153,656,175,54,endTaste,ok?mint:brown,21)
+}
+const incidents=[
+ ['錢包裝睡中','客人把錢包翻了三次，只有集點卡。','改成和解價','折價成交'],
+ ['意外的炭烤專長','客人敲了敲外皮。阿肥以為有人敲門。','附一杯鮮奶 $6','加送鮮奶'],
+ ['一星預備隊','手機已經拿出來了。現在道歉還來得及。','送餅乾 $5','送餅乾和解'],
+ ['隔壁店的誘惑','客人開始研究對街菜單，腳還留在這裡。','現折補償 $8','補償折扣'],
+ ['阿肥的公關危機','阿肥跳上櫃檯，開始表演牠唯一的才藝。','開罐請牠表演 $5','貓咪救場']]
+function offer(k){
+ if(mode!=='after'||R.settled)return
+ if(k===2){
+  if(!canBake())return tip('買不起下一份基本組。可以先退單或和解。')
+  let previous=G.lab&&design(G.lab),special=G.special,spent=G.spent,goal=target,who=guestId,teamBefore=team
+  if(!startDay())return;G.spent+=spent;target=goal;guestId=who;team=teamBefore;G.retry=1;G.at=max(G.at,24);if(target?.recipe!=null)G.at=36;if(previous){G.special=special;bench();loadDesign(previous)}voice(37,true);save();return
+ }
+ if(k===1){
+  let cost=[0,6,5,8,5][R.event]
+  if(R.event===1||R.event===4){
+   let k=R.event===1?6:23
+   if(S.stock[k]){S.stock[k]--;cost=0}
+  }
+  if(!payment(cost,incidents[R.event][3]))return
+  G.spent+=cost;R.recovered=true;R.solution=incidents[R.event][3];R.price=max(1,min(R.price,round(R.cost*.65)));voice(R.event===0?23:27,true)
+ }else{R.solution='取消訂單';voice(23,true)}
+ settle()
+}
+function afterScene(){
+ shade('#40271590');panelBox(114,59,1052,608);let row=incidents[R.event]
+ faceSprite(R.guestId,false,335,321+5*cos(clock*3),275,sin(clock*3)*.07)
+ text(patrons[R.guestId],334,489,28,brown)
+ text(row[0],797,156,38,red);text(row[1],782,226,23,ink,'center',599)
+ text('原因　'+R.issue+'　·　相似度 '+R.sim+'% ／ 需要 '+R.need+'%',789,292,22,brown,'center',579)
+ text('希望收到　'+(target?.name||target?.desc||'草莓和鮮奶油')+'　'+['','偏白','金黃','焦黑'][target?.temp||2],788,349,23,mint,'center',584)
+ text('目前有 $'+S.money+'　·　和解後以優惠價售出 1 個',790,414,21)
+ text('退單不收錢，重做要再付材料費。',788,462,19,brown)
+ btn('取消訂單',304,574,216,62,()=>offer(0),paper,23)
+ btn(R.event===1&&S.stock[6]?'附鮮奶 · 用庫存':R.event===4&&S.stock[23]?'開罐 · 用庫存':row[2],630,574,325,62,()=>offer(1),mint,22)
+ btn('重做 '+(S.stock[0]?'用庫存':'$18'),969,574,238,62,()=>offer(2),red,23)
+}
+function stageAction(id,ok,x,y,t){
+ if(t<=0)return
+ let title=['蛋白質','夜班早餐','大一點','加小費','變！','噓…','明天見','搬運中','開拍','確認掌紋','發射','下課','下午茶','噴火','上鉤','施法','取證','寶藏','開工','分身','即興','森之味','已送達','看這邊','蓬鬆','起航','海風','獨奏','分析','打分','滅火','看診','捲一捲','衝線','地球味','慢慢來','栗子香','採樣','御用','親一下','花蜜','降溫','小聲點','安可','評鑑','筆記','出發','捧花','起飛','進貢'][id]
+ let v=t*(1+id%5*.07),side=id%2?1:-1,scale=min(1,t*5)*min(1,max(0,(3.9-t)*3))
+ ctx.save()
+ if([9,16,37,44,45].includes(id)){
+  let cx=x+152+sin(v*4)*77,cy=y+82+37*cos(v*5)
+  path([[cx+38,cy+38],[cx+99,cy+106]],null,ink,22);path([[cx+38,cy+38],[cx+99,cy+106]],null,brown,12)
+  oval(cx,cy,60,60,'#d5fcff8f',ink,9);oval(cx,cy,53,53,null,paper,4)
+  if(id===9)paw(cx,cy,1.9,ok?mint:red)
+  else text(ok?'✓':'?',cx,cy,64,ok?mint:red)
+ }else if([1,4,15,21,34,38].includes(id)){
+  for(let j=0;j<6;j++){let a=v*2+j*TAU/6;let px=x+275*cos(a),py=y+143*sin(a);shine(px,py,10+9*(1+sin(a*4)),ok?gold:'#d2c6f5')}
+ }else if([3,12,17,49].includes(id)){
+  for(let j=0;j<8;j++){let w=(v*.64+j*.317)%1;oval(x+sin(51*j)*341,70+431*w,6+12*abs(cos(w*11)),21,gold,brown,3)}
+ }else if([25,26,14,41,39].includes(id)){
+  for(let j=0;j<8;j++){let w=(v*.44+j*.277)%1;oval(x+(j%2?1:-1)*(186+83*sin(j+v*5)),506-395*w,(1-w)*32+3,(1-w)*32+3,'#acddf63b',paper,3)}
+ }else if([20,27,43].includes(id)){
+  for(let j=0;j<5;j++){let w=(v*.64+j*.317)%1;text(j%2?'♫':'♪',x+206+78*sin(56*j+v),461-366*w,51,ok?red:ink,'center',56,paper,6)}
+ }else if(id===8){
+  for(let j of [-1,1])for(let k of [-1,1])path([[x+j*211,y+k*105],[x+j*211,y+k*157],[x+j*159,y+k*157]],null,paper,7)
+  if(sin(v*5)>0)oval(x+181,y-129,9,9,red)
+ }else if([2,13,30,33,48].includes(id)){
+  for(let j=0;j<6;j++){let u=(v*1.4+j*.37)%1;path([[x-188-u*173,y-100+34*j],[x-246-u*173,y-100+34*j]],null,paper,4)}
+ }
+ if(scale>0)local(640+side*391,312-17*cos(v*3.1),side*(-.12+.04*sin(v*5)),()=>{
+  box(-110,-36,220,75,18,ok?mint:'#714876',paper,5)
+  text(title+(ok?'！':'？'),0,1,31,paper,'center',194)
+ },scale,scale)
+ ctx.restore()
+}
+let feedAt=0,feedPage=0
+const handles='巷口阿靜,早八靠麵包,小賀不加蔥,公園的椅子,我媽說不能買,宵夜考察員,貓派代表,搬家第七天,奶油邊邊,下班再說,星期四請假,熱拿鐵微糖,小熊去散步,米漿配饅頭,住樓上的,一口就好,排隊小隊長,小胃大眼,隔壁早餐店,薪水小偷'.split(',')
+function storyComment(r,i){
+ let s=r.guestId,n=(i+s+r.day)%handles.length
+ let good=['剛剛排我前面的就是你嗎？','我說只咬一口，結果一路吃到家。','有開放預留嗎？上回五點去只剩托盤。','先不要紅啦，我還想睡晚一點。','上次買給我媽，她今天自己搭車去買了。','可以幫我留兩個嗎？我現在過馬路！','吃完才發現忘記拍照，明天再去。','早上經過有聞到，原來是這間。','拜託出小顆的，我想一次吃三種。','我女兒說明天還要帶去當點心。','我帶回家回烤兩分鐘，邊邊超酥。']
+ let bad=['我前面那位也說跟點的不一樣。','老闆人不錯，希望下次有改進。','上次去有先對單，這次可能忙翻了。','看照片就知道老闆今天有故事。','我等等去，會記得先問清楚。','出爐先別急著裝袋啦。']
+ let personal=r.paws?'原來掌印是真的，我以為是烤模。':r.star?'那個拿盤子飛撲的店員還好嗎？':r.temp===3?'這個顏色是可可，還是……？':r.recipe!=null?'原來你也點了'+book[r.recipe][0]+'！':r.mask&8?'草莓是今天市場那一批嗎？好大顆。':r.price>135?'這個價錢我會切四份慢慢吃。':'照片裡那隻橘貓是店長嗎？'
+ let msg=i===0?personal:i===1&&r.solution?'後來店家有處理，'+r.solution+'。':(r.good?good:bad)[(s+r.day+i-1)%(r.good?good:bad).length]
+ return {name:handles[n],msg,t:i===0?0:2+3*i,likes:i?i%4:1}
+}
+function createSocial(r){
+ let score=(r.good?5:1)+(r.rare==='傳說'?3:0)+(r.guestId===8?4:0)+min(6,r.walls)+min(S.fans,1000)/90
+ let cap=round(score*(r.good?5:2)+Math.random()*5)
+ r.pop=0;r.reach=cap;r.reshares=0;r.seen=0;r.age=0;r.thread=[];r.liked=false;r.forwarded=false;r.seed=Date.now()
+ r.caption=r.good?(r.star?'店員在空中接奶油，我在下面接下巴。':r.paws?'原本要給小孩，結果我在車上吃完了。':lineOf(r)):r.recovered?'一開始做錯，店家有處理。下次再試一次。':r.high?'看到價格，我把錢包默默收起來。':lineOf(r)
+ r.thread.push(storyComment(r,0));r.seen=2
+}
+function isReading(r){return (mode==='post'?R:S.feed[feedAt])?.seed===r.seed}
+function socialTick(r,dt){
+ if(!r||r.reach==null||r.age>165&&!r.answer)return
+ let prev=r.age;r.age+=dt
+ if(r.answer&&r.age>=r.answer.at){
+  r.thread.push({name:r.answer.who,msg:r.answer.msg,t:floor(r.age/4),likes:0});r.answer=null
+  if(panel==='貼文'&&isReading(r))soundFX(6);save()
+ }
+ let rate=1-Math.exp(-r.age/29)
+ r.seen=max(2,r.thread.length,r.pop,round((r.reach*6+r.reshares*4)*rate))
+ r.pop=floor(r.reach*rate)+(r.liked?1:0)
+ r.reshares=floor(r.reach*rate*.14)+(r.forwarded?1:0)
+ if(floor(r.age/6)>floor(prev/6)&&r.thread.length<min(10,2+floor(r.reach/8))){
+  let c=storyComment(r,r.thread.length);c.t=floor(r.age/4);r.thread.push(c)
+  if(panel==='貼文'&&isReading(r)){soundFX(6);voice(19)}
+ }
+}
+function socialSave(r){
+ let other=S.feed.findIndex(k=>k.seed===r.seed)
+ if(other>=0){S.feed[other]=r;if(R?.seed===r.seed)R=r}
+ save()
+}
+function likeIt(r){
+ r.liked=!r.liked; r.pop=max(0,r.pop+(r.liked?1:-1));soundFX(10)
+ if(r.liked){r.loveAt=clock;if(r.pop<=2)voice(9)}
+ socialSave(r)
+}
+function forward(r){
+ if(r.forwarded)return tip('已分享到遊戲裡的街坊群組。')
+ let booked=r.good&&S.feed.some(q=>q.seed===r.seed)&&!S.closed;r.forwarded=true;r.reach+=12;r.reshares++;r.thread.push({name:'巷口團購群',msg:'有人要一起買嗎？我下班順路拿。',likes:0,t:floor(r.age/4)})
+ if(booked){S.fans+=2;S.orders.push({design:r.design,id:31,name:r.name+' · 鄰里團購',recipe:r.recipe,mask:r.mask,need:80,temp:r.temp,qty:2})}
+ tip('已轉到街坊群組'+(booked?'，新增兩份預訂！':'。'));soundFX(11);voice(10);socialSave(r)
+}
+function reply(r){
+ edit('用店名回覆（顯示在這則遊戲貼文內）','',v=>{
+ let neighbor=r.thread.slice().reverse().find(x=>!x.mine)
+ 
+ if(neighbor)r.answer={at:r.age+4,who:neighbor.name,msg:/謝謝|感謝|感恩/.test(v)?'店長有看到耶！下次再帶朋友去。':/抱歉|不好意思|對不起/.test(v)?'收到，願意回覆就給你加一分。':/明天|預留|有貨/.test(v)?'那我明早過去，先別讓貓吃了！':r.good?'店長竟然親自回，我先截圖給我媽。':'好，謝謝你願意聽。下次再去看看。'}
+ r.thread.push({name:S.name,msg:v,t:floor(r.age/4),likes:0,mine:true});r.thread=r.thread.slice(-36);feedPage=0;r.reach+=3;soundFX(6);socialSave(r)
+ },24)
+}
+function feedUI(r){
+ if(!r)return
+ box(113,61,1055,595,27,paper,ink,4)
+ faceSprite(r.guestId,r.good,199,129,96)
+ text(patrons[r.guestId],265,112,27,ink,'left',282)
+ text('在 '+r.brand+'　·　'+(S.day-r.day>1?(S.day-r.day-1)+' 天前':r.age<6?'剛剛':floor(r.age/4)+' 分鐘前'),266,149,17,brown,'left',324)
+ pill('街坊動態  ·  遊戲內',813,119,251,mint,19)
+ btn('返回',1071,118,122,49,()=>{if(mode==='post')closePanel();else open('動態')},paper,21)
+ box(158,193,410,258,18,'#f5ddad')
+ local(357,280,-.055,()=>{plate(0,58,.91);food(0,0,.96,r)})
+ text(r.name,363,419,22,ink,'center',360)
+ text(r.caption,369,486,21,brown,'center',431)
+ text('看過 '+r.seen+'　·　'+r.thread.length+' 則留言',359,529,18,mint)
+ btn((r.liked?'♥ ':'♡ ')+r.pop,265,585,184,52,()=>likeIt(r),r.liked?red:paper,21)
+ btn((r.forwarded?'已分享 ':'分享 ')+r.reshares,472,585,183,52,()=>forward(r),mint,19)
+ if(r.liked&&r.loveAt!=null&&clock>=r.loveAt&&clock-r.loveAt<1.2)for(let j=0;j<7;j++){let a=(clock-r.loveAt)/1.2;hearts(263+54*sin(j*9+a*3),568-a*(97+j*24),(1-a)*1.21,'#f15d70')}
+ let t=r.thread.slice().reverse(),total=ceil2(t.length/4)
+ for(let [j,m] of t.slice(feedPage*4,feedPage*4+4).entries()){
+  let y=195+j*91
+  box(604,y-13,509,83,17,m.mine?'#d0e6ce':'#f5e8cf')
+  text(m.name,622,y+10,18,m.mine?mint:brown,'left',264)
+  text(max(0,floor(r.age/4)-m.t)>0?max(0,floor(r.age/4)-m.t)+' 分鐘前':'剛剛',947,y+10,15,brown)
+  text('♥ '+m.likes,1060,y+10,17,m.you?red:brown)
+  text(m.msg,623,y+43,19,ink,'left',470)
+  area(1019,y-10,92,48,()=>{m.you=!m.you;m.likes+=m.you?1:-1;soundFX(10);socialSave(r)})
+ }
+ btn('留言回覆',745,586,233,51,()=>reply(r),red,20)
+ if(total>1)btn('翻頁 '+(feedPage+1)+' / '+total,987,586,190,49,()=>feedPage=(feedPage+1)%total,paper,19)
+}
+function summaryUI(){
+ shade();panelBox(130,49,1020,624)
+ let me=story()
+ text(R.good?'收工！  '+R.name:R.solution||'明天再試一次！',640,106,33,red,'center',856)
+ box(177,156,414,342,22,'#f6dbac')
+ packageArt(R,382,337)
+ faceSprite(R.guestId,R.good,676,212,117)
+ text(patrons[R.guestId],755,184,22,mint,'left',294)
+ text(R.caption,755,226,18,brown,'left',327)
+ text(me?'售出 '+R.qty+' 個　·　收入 $'+R.revenue+'　·　分店等 +$'+R.extra:'已收進本機圖鑑',847,309,22)
+ if(me){text('本次支出 $'+R.spent+'　·　現金 $'+S.money,846,357,22,ink);text('明日　'+(S.orders[0]?.name||'有新客人要來'),845,398,19,brown,'center',454)}
+ text(style===4?'今日得分 '+R.score+'　·　最佳 '+S.daily[R.challenge]:'♥ '+R.pop+'　留言 '+R.thread.length+'　分享 '+R.reshares,849,460,21,mint)
+ if(R.recipe!=null)tag(R.first?'新圖鑑！':'已收錄',377,183,161)
+ btn('首頁',240,580,136,55,()=>{home();if(me)voice(15,true);save()},paper,22)
+ if(R.design)btn('存配方',426,580,189,55,()=>keepDesign({...R.design,name:R.name}),paper,20);else btn('分享配方',426,580,189,55,()=>share(R),paper,20)
+ btn('看留言',641,580,194,55,()=>{feedPage=0;open('貼文');voice(19)},mint,22)
+ btn(me?'明天開店 ›':'再試一次',935,578,295,64,()=>{if(me&&!canBake())return bankrupt();if(me&&S.orders.length){mode='queue';voice(18,true);save()}else startDay()},red,24)
+ if(talkT>0)pill(talk,638,657,505,ink,19)
+}
+let autosaveAt=0
+function tickPlus(dt){
+ if(panel==='pause')return
+ let t=time+dt,just=x=>time<x&&t>=x
+ if((mode==='post'||panel==='貼文'||panel==='動態'||mode==='play')&&!demoReaction){
+  if(mode==='post'&&R) socialTick(R,dt)
+  if(S.feed.length){
+   for(let [i,r] of S.feed.entries())if(mode!=='post'||R?.seed!==r.seed)socialTick(r,dt*(i===0?1:.18))
+  }
+ }
+ if(panel)return
+ if(mode==='taste'){
+  if(just(.82))soundFX(14)
+  if(just(1.17)){
+   burst(617,302,45,R.good?gold:'#a1bce0',1);soundFX(R.good?7:4);response(R.good?0:1)
+   if(!demoReaction)voice(R.good?(R.sim===100?12:11):13,true)
+  }
+  if(just(2.14))soundFX(R.good?3:5)
+  if(just(5.12))endTaste()
+ }else if(mode==='post'){
+  if(just(4))voice(R.good&&R.pop<=3?9:19)
+  if(just(6.2)){soundFX(10);tip('一則新留言，點「看留言」回覆。')}
+  if(just(8.5)&&R.reshares>0)voice(10)
+ }else if(mode==='closed'){
+  if(just(1.1))soundFX(12)
+  if(just(3.7)){voice(16,true);soundFX(0)}
+ }else if(mode==='play'){
+  if(used()&&clock>=autosaveAt){autosaveAt=clock+7;save()}
+  if(G.lab)return
+  if(just(5)&&G.sleep)voice(30)
+  if(just(11))voice(G.mask&8?1:G.mask&4?5:S.money<60?22:21)
+  if(just(20)&&S.day>1)voice(S.money<99?24:6)
+  if(just(34))voice(11)
+ }else if(mode==='bake'&&just(.43))soundFX(12)
+}
+// Hand baking, inventory and recipe notebook
+const machines=[
+ ['精密秤',45,28,'自動校準秤重'],['揉麵機',85,29,'自動揉到出筋'],['發酵箱',115,30,'在適當膨脹量停止'],['探針溫度計',65,31,'顯示中心溫度'],
+ ['慢烤溫控',350,32,'意外廚房指針減速'],['備用電池',500,33,'避免隨機停電'],['黃金餐盤',680,34,'銷售收入增加 25%'],['定時烤箱',1300,35,'20 級開放自動出爐']]
+const shapes=['圓餐包','長棍','歐包','吐司','奶油捲','螺旋捲'], bases=[4,0,1,3,4,11]
+let shelf=0,shopBack='',labLaunch=false
+function icon(i,x,y,w){ctx.drawImage(art.goods,i%6*256,floor(i/6)*256,256,256,x-w/2,y-w/2,w,w)}
+function storeOpen(back=''){shopBack=back;shelf=0;open('烘焙商店')}
+function closeStore(){if(shopBack)open(shopBack);else closePanel()}
+function chargeShop(cost,label){
+ if(S.closed)return tip('請先重新開店。')
+ if(S.money<cost)return tip('餘額不足，還差 $'+(cost-S.money))
+ if(!S.pending&&!S.stock[0]&&mode==='home'&&S.money-cost<18&&!label.startsWith('基本組'))return tip('請留 $18 給下一爐，或先買基本組。')
+ S.money-=cost;S.ledger.unshift([S.day,label,-cost]);S.ledger.length=min(45,S.ledger.length);return true
+}
+function shopBuy(i,n){
+ if(!chargeShop(prices[i]*n,pantry[i]+' ×'+n))return
+ S.stock[i]+=n;save();soundFX(0);voice(20);tip('已入庫  '+pantry[i]+' ×'+n+'　−$'+prices[i]*n)
+}
+function purchaseGear(i){
+ let [s,c]=machines[i],k=(i+4)%8
+ if(hasItem(k))return tip('設備已裝好，永久使用。')
+ if(k===3&&level()<20)return tip('需要 20 級')
+ if(!chargeShop(c,s))return
+ S.owned.push(k);soundFX(7);save();tip(s+' 安裝完成！')
+}
+function storeView(){
+ panelBox(54,34,1172,646)
+ text('烘焙商店',213,94,37,red);pill('店款  $'+S.money,1027,93,200,ink,24,50)
+ ;['材料','設備','帳本'].forEach((s,i)=>btn(s,459+i*151,93,134,49,()=>{shelf=i;page=0},shelf===i?mint:paper,22))
+ btn('×',1170,91,60,50,closeStore,paper,29)
+ if(shelf===2){text('最近 45 筆收支',640,155,19,brown);grid(S.ledger,1,8,([d,s,n],x,y)=>{text('第 '+d+' 天',271,y,20,brown);text(s,465,y,21,ink,'left',405);text((n<0?'−':'+')+'$'+abs(n),974,y,23,n<0?red:mint)});if(!S.ledger.length)text('還沒有收支紀錄',640,355,26);return}
+ text(shelf?'買一次就能一直用　·　前四種設備專用於手作烘焙':'一份基本組含高筋麵粉 250 g、水、酵母、鹽、電費與紙袋　·　其餘每份供一爐',640,150,20,brown)
+ if(shelf===1){
+ machines.forEach(([s,c,img,d],i)=>{
+ let x=241+i%4*266,y=274+floor(i/4)*215,own=hasItem((i+4)%8)
+ box(x-126,y-99,252,202,20,own?'#d5ead7':'#fae2bb','#eec486',2)
+ icon(img,x,y-52,87);text(s,x,y+3,23);text(d,x,y+33,17,brown)
+ btn(own?'已安裝':'添購  $'+c,x,y+70,171,42,()=>purchaseGear(i),own?mint:red,19)
+ });return}
+ let order=[0,6,4,7,10,8,9,5,1,2,3,22,11,12,13,14,15,16,17,18,19,20,21,23,24]
+ order.slice(page*9,page*9+9).forEach((i,j)=>{
+ let x=287+j%3*351,y=243+floor(j/3)*139
+ box(x-168,y-63,336,126,18,'#f9e6c6','#eec486',2);icon(i,x-111,y,91)
+ text(pantry[i],x-54,y-25,22,ink,'left',107);text('庫存 '+S.stock[i],x+102,y-25,17,mint)
+ btn('+1  $'+prices[i],x-4,y+25,103,43,()=>shopBuy(i,1),mint,18)
+ btn('+3  $'+prices[i]*3,x+106,y+25,102,43,()=>shopBuy(i,3),brown,17)
+ })
+ navPages(3)
+}
+function labStart(sell){
+ if(S.pending?.G?.special&&sell)return launch(0)
+ if(!sell){launch(1);bench();return}
+ if(S.closed)return bankrupt()
+ if(S.pending)return tip('請先完成「繼續營業」的訂單。')
+ if(!S.named){labLaunch=true;mode='name';panel='';newStyle=0;return}
+ style=0;team=0;pass=null
+ if(!startDay())return
+ G.special=true;target=null;guestId=(S.day*11+7)%50;bench()
+}
+function bench(){
+ if(G.lab)return
+ let items=G.mixIn.filter(k=>k<=22),index=target?.recipe??G.plan
+ if(index!=null)items=[...new Set([...items,...book[index][1]])]
+ G.lab={phase:0,items,name:'',water:165,yeast:3,salt:5,shape:0,temp:190,env:27,press:0,bulk:0,final:0,cuts:0,elapsed:0,cool:0,tab:0,fold:0,base:G.mixIn.slice()}
+ let l=G.lab
+ if(index!=null)l.shape=shapeFor(index)
+ suggest(l);if(target?.design)loadDesign(target.design)
+ closePanel();hush();time=0;save()
+}
+function shapeFor(i){return [1,2,0,3,4,4,0,3,0,5,0,5,0,0,4,0,2,0,3,4,1,3,0,0][i]??0}
+function profile(l){
+ let has=k=>l.items.includes(k),milk=has(6)?80:0,egg=has(4)?40:0,starter=has(9)?50:0
+ let water=l.water+milk*.87+egg*.75+starter*.4,flour=250+starter*.6,ratio=round(100*water/flour)
+ let goal=(has(8)?6:0)+(l.shape===1?69:l.shape===2?72:64)+(has(2)?3:0)
+ let oven=[185,230,220,185,190,190][l.shape]-(has(10)||has(19)?5:0),mins=[16,22,28,30,18,19][l.shape]
+ return {ratio,goal,oven,mins,milk,egg,starter,water:round((goal*flour/100-(water-l.water))/5)*5}
+}
+function suggest(l){let p=profile(l);l.water=p.water;l.temp=p.oven;l.salt=5;l.yeast=3}
+function design(l){let {items,water,yeast,salt,shape,temp,env}=l;return {items:items.slice(),water,yeast,salt,shape,temp,env,name:breadName(l)}}
+function breadName(l){let i=matchRecipe(l.items);return l.name||(i>=0&&shapeFor(i)===l.shape?book[i][0]:l.items.slice(0,2).map(i=>pantry[i]).join('')+shapes[l.shape])}
+function loadDesign(d){
+ let l=G.lab
+ if(l.base.some(k=>!d.items.includes(k)))return tip('桌上已有其他材料，先重揉再套用。')
+ Object.assign(l,clone(d));l.auto=false;l.tab=0;soundFX(3)
+}
+function keepDesign(l){
+ let recipes=S.recipes??=[],d=design(l),i=recipes.findIndex(a=>a.name===d.name)
+ if(i>=0)recipes.splice(i,1)
+ recipes.unshift(d);recipes.length=min(24,recipes.length);soundFX(7);save();tip('收進私房簿了！ '+d.name)
+}
+function labBill(l){return l.items.filter(k=>!l.base.includes(k))}
+function labBegin(){
+ let l=G.lab
+ if(style===3&&!team)return tip('請二號按 E 接單，或回廚房按接單。')
+ if(l.phase!==0||!take(labBill(l),'手作 · '+breadName(l)))return
+ if(hasItem(4)&&l.auto!==false){suggest(l);soundFX(3)}
+ G.mixIn=[...new Set([...G.mixIn,...l.items])]
+ for(let k of l.items)G.mask|=ingredientBit(k)
+ G.plan=G.crafted=null
+ log('秤料 '+l.water+'g 水／酵母 '+l.yeast+'g／鹽 '+l.salt+'g')
+ l.tab=0;stepLab()
+}
+function stepLab(){
+ let l=G.lab;l.phase++;time=0;toastT=0;l.running=false
+ if(l.phase===2||l.phase===4)voice(6)
+ if(l.phase===5){l.heat=25;fx(4)}
+ soundFX(3);save()
+}
+function bakeLevel(l){let p=profile(l);return l.elapsed/p.mins*Math.pow(1.012,l.temp-p.oven)}
+function liftOut(){
+ let l=G.lab
+ if(!l.running||l.phase!==5)return
+ l.color=bakeLevel(l);l.core=coreTemp(l)
+ l.cool=l.core;fx(5);log('出爐 '+l.temp+'°C × '+round(l.elapsed)+'分鐘');stepLab()
+}
+function coreTemp(l){return round(25+73*(1-Math.exp(-3.1*l.elapsed/profile(l).mins*(l.temp/180))))}
+function tickBench(dt){
+ let l=G.lab
+ if(l.phase===1&&l.running){l.press=min(100,l.press+dt*35);if(l.press>=100)l.running=false}
+ if([2,4].includes(l.phase)&&l.running){
+ let key=l.phase===2?'bulk':'final',goal=l.phase===2?1:.78
+ l[key]+=dt*.155*(l.yeast/3)*Math.pow(2,(l.env-27)/10)*(1.2-.04*l.salt)*(l.items.includes(10)?.9:1)
+ if(l[key]>=goal&&!l.ping){soundFX(7);l.ping=true}
+ if(l[key]>=1.8||hasItem(6)&&l[key]>=goal)l.running=false
+ }
+ if(l.phase===5){
+ if(!l.running)l.heat=min(l.temp,l.heat+dt*75)
+ else{let prev=bakeLevel(l);l.elapsed+=dt*3.1;let v=bakeLevel(l)
+ if(prev<.88&&v>=.88){soundFX(7);voice(7,true)}
+ if(v>1.4||hasItem(3)&&v>=1)liftOut()}
+ }
+ if(l.phase===6)l.cool=max(25,l.cool-dt*15)
+}
+function grade(l){
+ let p=profile(l),faults=[],points=100
+ function fault(v,c){if(v>=1){points-=round(v);faults.push(c)}}
+ fault(max(0,abs(p.goal-p.ratio)-3)*2,p.ratio<p.goal?'水少，組織緊實':'水多，麵團攤開')
+ fault(abs(l.salt-5)*4,'鹽量偏離 2%')
+ fault(max(0,85-l.press)*.45,'揉麵不足，氣孔小')
+ fault(max(0,abs(l.bulk-1)-.13)*45,l.bulk<1?'一發不足':'一發過頭')
+ fault(max(0,abs(l.final-.78)-.1)*47,l.final<.78?'二發不足':'二發過頭')
+ fault(max(0,abs(l.color-1)-.1)*70,l.color<1?'上色太淺':'表皮過深')
+ fault(max(0,91-l.core)*2,'中心未熟')
+ fault(max(0,l.cool-36)*.35,'太早切開，內層黏濕')
+ return {points:clamp(points,0,100),faults}
+}
+function completeBench(){
+ let l=G.lab;if(l.phase!==6)return
+ let q=grade(l),ix=matchRecipe(l.items)
+ if(ix>=0&&shapeFor(ix)===l.shape)G.crafted=ix
+ G.oven=l.color<.8||l.core<89?1.8:l.color>1.24?6:4
+ G.peak=l.temp;G.labDone=true;log('冷卻至 '+round(l.cool)+'°C　'+q.points+' 分')
+ mode='bake';finish()
+}
+function recordBench(){
+ let l=G.lab,q=grade(l),p=profile(l)
+ R.design=design(l);R.name=breadName(l);R.taste=q.points;R.looks=round(q.points*.8+20);R.notes=q.faults
+ R.sim=min(G.special?100:R.sim,q.points);R.good=R.sim>=R.need&&R.temp===2
+ R.cost=R.price=round((18+l.items.reduce((v,i)=>v+prices[i],0))*(1+q.points*.013))
+ R.rare=q.points>=95?'金牌手作':'手作';R.bakeInfo=p.ratio+'% 含水 ／ '+l.temp+'°C ／ '+round(l.elapsed)+' 分'
+ if(G.special){R.need=80;R.good=R.sim>=80&&R.temp===2}
+ if(target?.design){R.sim=min(q.points,similarDesign(R.design,target.design));R.good=R.sim>=R.need&&R.temp===2}
+}
+function breadArt(d,x,y,w,heat=2,angle=0){
+ if(!d)return
+ local(x,y,angle,()=>{
+ let index=matchRecipe(d.items)
+ artBun(index>=0&&shapeFor(index)===d.shape?index:bases[d.shape],0,0,w)
+ if(heat===3||heat===1||d.items.includes(2)||d.items.includes(12)){
+ ctx.globalAlpha=.34;oval(0,0,w*.34,w*.246,heat===3?'#3f1409':heat===1?'#fffbd4':d.items.includes(12)?'#8ca635':'#692c15');ctx.globalAlpha=1}
+ if(index<0||shapeFor(index)!==d.shape){
+ for(let k of d.items){
+  if([1,3,20].includes(k))for(let j=-1;j<2;j++){let xx=j*w*.145,yy=-w*.14+w*.03*abs(j);if(k===1)berry(xx,yy,w/252,.22*j);else oval(xx,yy,w*.085,w*.06,k===3?'#fff9ec':'#ffd777',brown,1.2)}
+  if(k===5||k===19)for(let i=-1;i<2;i++)path([[-w*.21,i*w*.06],[0,-w*.09+i*w*.06,w*.21,i*w*.06]],null,k===5?'#ffd24b':'#df882a',w*.03)
+  if([2,8,11,12,13,14,15,18,22].includes(k))for(let i=0;i<12;i++)oval(w*.268*cos(i*2.4)*(1-i*.049),w*.17*sin(i*2.4)*(1-i*.043),w*.025,w*.016,[14,8,18].includes(k)?'#ffdc95':k===12?'#617333':'#642e20',null,0,i)
+  if(k===16||k===17)icon(k,0,0,w*.46)
+ }
+}
+ })
+}
+const phases=['配方','揉麵','一發','整形','二發','烘烤','冷卻']
+function labView(){
+ let l=G.lab,p=profile(l),s=l.phase
+ shade('#481b1199');panelBox(36,24,1208,673)
+ text('手作烘焙',172,78,34,red)
+ phases.forEach((a,i)=>pill(a,342+i*99,79,90,i===s?red:i<s?mint:'#b1845d',20,42))
+ btn('暫停',1152,78,128,48,()=>open('pause'),paper,22)
+ box(75,126,443,526,24,'#f5dbb0')
+ text(breadName(l),296,175,29,ink,'center',390)
+ if(!s){
+ plate(296,395,1.05);breadArt(l,295,314,263,2,.035*sin(clock*2))
+ text(l.items.map(k=>pantry[k]).join(' · ')||'高筋麵粉、水、酵母、鹽',295,461,19,brown,'center',412)
+ btn('取名字',189,517,168,51,()=>edit('為你的麵包命名',breadName(l),v=>{l.name=v;save()}),paper,20)
+ btn('存配方',387,517,168,51,()=>keepDesign(l),mint,20)
+ btn('烘焙商店',188,599,171,52,()=>storeOpen(),brown,21)
+ btn(G.special?'休息一下':'回廚房',385,599,170,52,()=>{if(G.special)return open('pause');G.lab=null;save()},paper,21)
+ ;['調配','加料','私房簿'].forEach((a,i)=>btn(a,656+i*193,152,172,49,()=>{l.tab=i;l.pg=0},l.tab===i?mint:paper,22))
+ if(l.tab===0){
+ text('粉類 250 g　·　'+(p.milk?'鮮奶 80 g　':'')+(p.egg?'蛋液 40 g　':'')+'含水約 '+p.ratio+'%',860,211,21,brown)
+ ;[['shape','造型',0,5,1],['water','水量',55,225,5],['salt','鹽',1,9,1],['yeast','速發酵母',1,6,1]].forEach(([key,name,lo,hi,n],i)=>{
+ let y=265+64*i
+ icon([0,25,26,27][i],603,y,53);text(name,696,y,22)
+ for(let d of [-1,1])btn(d===1?'＋':'－',945+143*d,y,61,48,()=>{l[key]=key==='shape'?(l.shape+d+6)%6:clamp(l[key]+n*d,lo,hi);if(!i)suggest(l);else l.auto=false},paper)
+ text(i?l[key]+' g':shapes[l.shape],945,y,25,mint)
+ })
+ text('建議水量 '+p.water+' g  ·  鹽 5 g  ·  酵母 3 g',747,521,19,brown)
+ btn(hasItem(4)?l.auto===false?'手動秤重':'自動校秤 ✓':'套用建議',1076,520,168,46,()=>{if(hasItem(4)){l.auto=l.auto===false;if(!l.auto)return}suggest(l)},gold,19)
+ }else if(l.tab===1){
+ for(let k=1;k<=22;k++){
+ let x=596+(k-1)%6*107,y=230+floor((k-1)/6)*91,own=l.items.includes(k)
+ box(x-49,y-43,99,86,14,own?'#a2dfba':'#f7e6c9',own?mint:'#d6ad7c',2)
+ icon(k,x,y-13,52);text((own?'✓':'')+pantry[k],x,y+24,17,ink,'center',95)
+ area(x-51,y-43,102,86,()=>{
+ if(l.base.includes(k))return tip('已拌入的材料不能取回。')
+ if(!own&&l.items.length>=6)return tip('每款最多六份配料。')
+ if(own)l.items=l.items.filter(v=>v!==k);else l.items.push(k)
+ suggest(l);soundFX(1)
+ })
+ }
+ text('選料後重算水量',1081,492,17,brown)
+ }else{
+ let a=S.recipes||[],pg=l.pg||0
+ if(!a.length)text('先按左邊「存配方」，下次就能重做！',860,347,24,brown)
+ a.slice(pg*4,pg*4+4).forEach((d,i)=>{
+ let y=228+i*77;breadArt(d,622,y,76);text(d.name,682,y-13,21,ink,'left',300);text(shapes[d.shape]+' · '+d.water+' g 水 · '+d.temp+'°C',682,y+16,17,brown)
+ btn('套用',1086,y,135,49,()=>loadDesign(d),mint,20)
+ })
+ if(a.length>4)btn('翻頁 '+(pg+1)+' / '+ceil2(a.length/4),865,522,211,44,()=>l.pg=(pg+1)%ceil2(a.length/4),paper,19)
+ }
+ text(used()?'現金 $'+S.money+'　補料 $'+purchaseCost(labBill(l)):'自由練習 · 不扣款',711,603,21,ink,'center',307)
+ btn('秤好，開始揉麵',1031,602,293,64,labBegin,red,24);return
+ }
+ let first=s===2,awake=first||s===4,b=first?l.bulk:l.final,ideal=first?1:.78,bake=s===5
+ let v=s===1?l.press/100:awake?b/ideal:s===3?l.cuts/3:bake?(l.running?bakeLevel(l):l.heat/l.temp):1-(l.cool-25)/74
+ let targetV=awake||bake&&l.running
+ let col=targetV&&v>1.13?red:v>=.88?mint:brown
+ let crumb=s===1?l.press/100:1
+ if(s===6){
+ plate(292,403,1.04);breadArt(l,292,317,260,l.color>1.24?3:2)
+ for(let j=0;j<4;j++)if(l.cool>43)steam(267+j*17,260,clock+j,.8)
+ }else if(bake){
+ icon(32,294,344,347)
+ if(l.running)breadArt(l,292,354,129,v>1.24?3:v<.8?1:2)
+ }else{
+ shadow(292,426,168)
+ if(awake){oval(292,390,169,82,'#bc633e',ink,4);oval(292,362,174,69,paper,ink,5)}
+ let stretch=s===1?min(1,abs(l.dx||0)/120):0
+ let sc=awake?.88+min(1.6,b)*.32:1
+ local(293+(l.dx||0)*.27,353-22*(sc-1),0,()=>{
+ bun(0,0,1.32,0)
+ if(s===1)for(let i=0;i<21*(1-crumb);i++)oval(75*cos(i*2.7),48*sin(i*7),9,6,'#f0c68a')
+ if(s===3)for(let i=0;i<l.cuts;i++)path([[-51+37*i,-14],[-29+37*i,-61]],null,'#bb7a41',7)
+ },sc*(1+stretch*.36+(s===3?l.shape===1?.42:0:0)),sc*(1-stretch*.24))
+ if(s===1||s===3){text('↔',292+sin(clock*4)*62,462,47,mint);area(91,211,404,260,()=>{},'knead')}
+ }
+ text(s===1?'筋度 '+round(l.press)+'%':awake?'體積 '+(1+b).toFixed(2)+' 倍':s===3?'整形 '+l.cuts+' / 3':bake?round(l.heat)+' °C':'中心 '+round(l.cool)+' °C',293,515,28,col)
+ box(123,561,340,24,12,'#dab684')
+ if(targetV)box(123+340*.88/1.4,561,340*.25/1.4,24,4,mint)
+ let pos=123+340*clamp(v/(targetV?1.4:1),0,1)
+ if(!targetV)box(123,561,max(1,pos-123),24,12,mint)
+ oval(pos,573,9,19,ink,paper,2)
+ text(targetV?'指針進入綠區時完成':'手作中  ·  '+phases[s],291,618,19,brown)
+ let title=s===1?'推開，再折回':awake?first?'第一次發酵':'最後發酵':s===3?'排氣與整形':bake?l.running?'觀察烤色':'預熱烤箱':'放涼再裝飾'
+ text(title,850,199,35,red)
+ const note=(a,y=266,z=23,c=ink)=>text(a,858,y,z,c,'center',604)
+ function adjust(key,lo,hi,n,y){
+ for(let sign of [-1,1])btn(sign>0?'＋':'－',859+145*sign,y,75,50,()=>{l[key]=clamp(l[key]+n*sign,lo,hi);if(key==='temp')l.heat=min(l.heat,l.temp)},paper)
+ note(l[key]+' °C',y,29,mint)
+ }
+ let go=(s,fn)=>btn(s,858,579,366,68,fn,red,26)
+ if(s===1){
+ note('按住左邊麵團來回推揉，或按下方的推揉鍵。')
+ note(l.press<45?'表面還很粗糙，繼續揉。':l.press<85?'開始有彈性了！':'可以拉出薄膜了！',330,26,mint)
+ note('目標 85% 以上　·　含水 '+p.ratio+'%',389,21,brown)
+ btn('推揉一次',723,469,226,56,knead,mint,23)
+ btn(hasItem(5)?'自動揉麵':'商店買揉麵機',990,469,242,56,()=>hasItem(5)?l.running=true:storeOpen(),paper,21)
+ go('開始一發',()=>{if(l.press<30)return tip('再揉幾下！');log('筋度 '+round(l.press)+'%');stepLab()})
+ }else if(awake){
+ note('酵母 '+l.yeast+' g　·　溫度越高，發酵越快')
+ adjust('env',20,34,1,339)
+ note('目標 '+(1+ideal).toFixed(2)+' 倍　·　'+(hasItem(6)?'發酵箱自動控時':'注意不要發過頭'),416,22,brown)
+ note(v>1.13?'發過頭了！快進下一步。':v>=.88?'麵團輕盈，現在剛好。':'等氣孔慢慢撐開麵團。',476,24,col)
+ go(l.running||b>0?first?'排氣整形':'準備烤箱':'開始發酵',()=>{if(!b&&!l.running){l.running=true;l.ping=false;return}if(v<.4)return tip('還需要再等一下。');log(title+' '+(1+b).toFixed(2)+' 倍');stepLab()})
+ }else if(s===3){
+ note('今天做的是 '+shapes[l.shape])
+ let seq=['輕壓排氣',['收口滾圓','折疊搓長','摺邊收口','捲起放入模具','折疊包油','鋪餡捲起'][l.shape],['捏緊底部','封住接縫','滾圓定型','蓋上吐司模','捲成小卷','切段定型'][l.shape]]
+ seq.forEach((a,j)=>note((j<l.cuts?'✓  ':'')+a,333+j*62,25,j<l.cuts?mint:brown))
+ go(seq[l.cuts]||'開始二發',shapeStep)
+ }else if(bake){
+ note('建議 '+p.oven+' °C　·　模擬 '+p.mins+' 分鐘')
+ if(!l.running)adjust('temp',155,250,5,338)
+ else note(l.elapsed.toFixed(1)+' 分鐘',335,32,mint)
+ note(l.running?(hasItem(7)?'探針讀數 '+coreTemp(l)+' °C':'留意外皮與中心的熟度'):'等待預熱完成，再送進烤箱。',404)
+ note(l.running?v<.88?'仍在膨脹':v<1.13?'表皮金黃！':'上色過深！':l.heat>=l.temp?'預熱好了！':'預熱中…',472,23,col)
+ go(l.running?'出爐！':l.shape===1||l.shape===2?'割紋、加蒸氣入爐':'送入烤箱',()=>{if(!l.running){if(l.heat<l.temp)return tip('等預熱完再入爐！');l.running=true;fx(4)}else if(l.elapsed>=2)liftOut()})
+ }else{
+ note(l.items.includes(1)||l.items.includes(3)?'放涼後才鋪水果、擠鮮奶油。':'讓內部水分均勻，切面才漂亮。')
+ note(l.cool>36?'先別急著切開！':'放涼了，可以裝袋。',342,26,mint)
+ note('建議降到 36 °C 以下',400,22,brown)
+ btn('保存這次配方',855,478,261,54,()=>keepDesign(l),mint,21)
+ go(G.special?'完成並試賣':'完成麵包',completeBench)
+ }
+}
+function knead(){let l=G.lab;l.press=min(100,l.press+(abs(profile(l).ratio-profile(l).goal)>8?8:14));soundFX(2);burst(291,319,5)}
+function shapeStep(){let l=G.lab;if(l.cuts===3){stepLab();return}l.cuts++;soundFX(1);burst(291,331,12)}
+function validDesign(d){return d&&typeof d.name==='string'&&Array.isArray(d.items)&&d.items.every(k=>Number.isInteger(k)&&k>0&&k<=24)&&Number.isInteger(d.shape)&&!!shapes[d.shape]&&['water','yeast','salt','env','temp'].every(k=>Number.isFinite(d[k])&&d[k]>0&&d[k]<=260)}
+function similarDesign(d,t){return sortedItems(d.items)!==sortedItems(t.items)||d.shape!==t.shape?30:max(0,100-abs(d.water-t.water)-abs(d.salt-t.salt)*5-abs(d.yeast-t.yeast)*5)}
+function replay(){
+ lastCue=''
+ if(!reel.length)return tip('這次沒有足夠的回放畫面。')
+ mode='replay';hush();recPos=0;speed=.62;zoom=false;recTitle=R.name
+}
+function exportReplay(){
+ if(!window.MediaRecorder||!canvas.captureStream)return tip('這個瀏覽器不支援錄影，請用桌面版 Chrome。')
+ try{
+ recPos=0;lastCue='';let chunks=[],stream=canvas.captureStream(30);startMic(stream)
+ movie=new MediaRecorder(stream)
+ movie.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+ movie.onstop=()=>{clearMic();if(chunks.length)download(new Blob(chunks,{type:movie.mimeType}),'BakeryReplay.'+(movie.mimeType.includes('mp4')?'mp4':'webm'));stream.getTracks().forEach(t=>t.stop());movie=null;mode='result'}
+ movie.start()
+ }catch{clearMic();movie=null;tip('這個瀏覽器無法輸出短片')}
+}
+function replayDraw(){
+ let a=reel[min(floor(recPos),reel.length-1)]
+ ctx.save()
+ if(zoom){ctx.translate(640,360);ctx.scale(1.57,1.57);ctx.translate(-clamp(a.objects[0][0],408,872),-clamp(a.objects[0][1],230,490));deco()}
+ const live=G;G={...live,...a.obs};let clockBefore=clock;clock=a.at
+ kitchen(a);clock=clockBefore;G=live;ctx.restore();pill(recTitle,640,53,590,red,27,57);text('「'+a.event+'」',640,573,39,paper,'center',1004,ink,8)
+ if(movie)return
+ btn('速度 '+speed,126,660,193,49,()=>speed=speed===1?.36:1,paper,20)
+ btn(zoom?'全景':'特寫',343,660,170,49,()=>zoom=!zoom,paper,20)
+ btn('改字幕',558,660,172,49,()=>edit('短片字幕',recTitle,v=>recTitle=v),paper,20)
+ btn('錄製短片',825,660,251,49,exportReplay,red,21)
+ btn('返回',1114,660,175,49,()=>mode='result')
+}
+function draw(){
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.lineCap='round';ctx.lineJoin='round';areas=[]
+ ctx.save()
+ if(mode==='play'&&G.shake>0){ctx.translate(640+sin(clock*66)*6,360+sin(clock*43)*5);ctx.scale(1.02,1.02);ctx.translate(-640,-360)}
+ deco()
+ if(mode==='play'&&G.lab)labView()
+ else if(mode==='home')homeDraw()
+ else if(mode==='result')result()
+ else if(mode==='name')naming()
+ else if(mode==='taste')drawTaste()
+ else if(mode==='after')afterScene()
+ else if(mode==='closed')closedScene()
+ else if(mode==='post')summaryUI()
+ else if(mode==='replay')replayDraw()
+ else if(mode==='play'||mode==='bake'){kitchen();ui()}
+ else storyCard()
+ ctx.restore()
+ for(let b of flour){
+ if(b.type===1)shine(b.x,b.y,b.r,b.c)
+ else if(b.type===3)paw(b.x,b.y,.6,b.c)
+ else oval(b.x,b.y,b.r,b.r*.85,b.c)
+ }
+ if(mode==='play'&&!G.lab)for(let a of messages){ctx.globalAlpha=min(1,a.ttl*4);text(a.s,a.x,a.y-(a.max-a.ttl)*52,27,a.c,'center',480,paper,7)}
+ ctx.globalAlpha=1
+ if(mode==='play'&&G.justServed&&time<2.4){
+ let [id,ok]=G.justServed,x=1144+300*max(0,1-6*time),y=481-8*sin(time*8)
+ box(x-122,y-103,244,206,23,ok?'#ffedc4':'#e7dfef',ink,3);faceSprite(id,ok,x,y-20,152,sin(time*8)*.1)
+ text(lineOf({guestId:id,good:ok}),x,y+68,18,ink,'center',226)
+ }
+ if(panel)drawPanel()
+ if(!saved)pill('本機存檔失敗，請確認儲存空間。',640,683,458,red,19)
+ if(toastT>0)pill(info,640,panel==='貼文'?662:panel?647:mode==='play'?346:mode==='result'?404:137,clamp(info.length*24+48,234,995),ink,21,47)
+}
+function frame(now){
+ let dt=min(.07,max(0,(now-last)/1000));last=now
+ if(!document.hidden){while(dt>0){let n=min(dt,.012);update(n);dt-=n}draw()}
+ requestAnimationFrame(frame)
+}
+function reset(){
+ if(used()&&!canBake())return tip('先把這一爐做完，餘額不夠重揉了！')
+ let old=G,oldTime=hell,order=target,paid=team,oldGuest=guestId
+ if(!startDay())return;team=paid;guestId=oldGuest;hell=oldTime;target=order;G.sleep=old.sleep;G.quiet=old.quiet;G.spent+=old.spent||0;voice(14,true);if(used())save()
+}
+function prank(n){if(G.cooldown||G.p1||G.p2)return;G.cooldown=5;G['p'+n]=3;G.fridge=true;if(n===1)holds.clear();tip(n+' 號被關進冰箱三秒！');fx(4)}
+function accept(){if(G.p2)return tip('二號還在冰箱裡！');team=1;fx(0);tip('二號接單！準備接住食材。')}
+const keys={}
+function point(e){let r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function action(p){for(let i=areas.length-1;i>=0;i--)if(inside(p,areas[i]))return areas[i]}
+function select(p){
+ let hit=G.objects.filter(o=>o.cool<=0&&distance(body(o),p)<o.r*1.1&&!held(o))
+ hit.sort((a,b)=>distance(body(a),p)-distance(body(b),p))
+ return hit[0]
+}
+canvas.onpointerdown=e=>{
+ if(e.button>0||movie)return
+ e.preventDefault();canvas.setPointerCapture(e.pointerId)
+ if(panel!=='pause')initSound()
+ let p=point(e),a=action(p)
+ if(a){if(style===3&&mode==='play'&&G.p1>0&&!panel&&p.y>92)return;if(a.kind==='knead')holds.set(e.pointerId,{knead:true,x:p.x});if(a.kind==='paint')holds.set(e.pointerId,{paint:true});if(a.kind==='button')fx(2,1.46);a.fn(p);draw();return}
+ if(mode==='play'&&G.lab)return
+ if(panel||!['play','bake'].includes(mode)||G.p1>0)return
+ let h={...p,bx:p.x,by:p.y,last:clock,vx:0,vy:0,dist:0},o=mode==='play'?select(p):null
+ if(o){
+ if(o.i===0&&G.dog>0)G.dog=0
+ h.o=o;h.offX=p.x-o.x;h.offY=p.y-o.y;h.edge=!o.i&&distance(o,p)>44;h.ax=o.x;h.ay=o.y
+ o.z=o.vz=0
+ if(o.i===2&&!G.chainDone){if(target&&target.mask&16&&!(target.mask&4096)){G.chainDone=true;add(4)}else cascade()}
+ if(o.i===1){G.pet=0;G.run=0;G.sitting=0}
+ if(o.i===1&&G.sleep){tip('牠睡著了，用左下角的罐頭叫醒牠。');return}
+ }else if(mode==='play'&&p.y>567&&p.x<195)h.cloth=true
+ else{
+ let i=G.device.findIndex(([x,y,r])=>hypot(p.x-x,p.y-y)<r*1.12)
+ if(mode==='bake'){if(i===5)h.oven=true;else return}
+ else if(i>=0){machine(i);draw();return}
+ else if(style===3&&p.y<238&&p.x>735&&p.x<897){prank(2);return}
+ else return
+ }
+ drag=h;holds.set(e.pointerId,h)
+}
+canvas.onpointermove=e=>{
+ let p=point(e);hover=p
+ let h=holds.get(e.pointerId)
+ if(h?.knead&&G.lab){let l=G.lab;l.dx=clamp(p.x-h.x,-95,95);if(abs(l.dx)>68){if(l.phase===1)knead();else if(l.phase===3)shapeStep();h.x=p.x;l.dx=0}return}
+ if(h?.paint&&panel==='設計商標'){paintAt(p);return}
+ if(h){
+ let n=max(.012,clock-h.last);h.vx=(p.x-h.x)/n*.6+h.vx*.4;h.vy=(p.y-h.y)/n*.6+h.vy*.4
+ if(h.oven){G.turn=clamp(G.turn+(p.x-h.x)*.034,-6,6);if(abs(G.turn)>1){add(24);G.oven+=.002}}
+ if(h.cloth&&p.y-h.by>47){knock();holds.delete(e.pointerId);drag=null}
+ h.last=clock;h.x=p.x;h.y=p.y;h.dist=max(h.dist,hypot(h.x-h.bx,h.y-h.by))
+ }
+ canvas.style.cursor=h?'grabbing':action(p)?'pointer':!panel&&mode==='play'?'grab':'default'
+}
+canvas.onpointerup=e=>{
+ let h=holds.get(e.pointerId);holds.delete(e.pointerId);drag=null
+ if(h?.knead&&G.lab){G.lab.dx=0;return}
+ if(!h||panel)return
+ if(h.cloth){knock();return}
+ if(!h.o||mode!=='play')return
+ let p=point(e),o=h.o,d=G.objects[0]
+ if(h.dist<10&&distance(p,{x:h.bx,y:h.by})<14){tapItem(o.i);return}
+ let q=clock-h.last<.115?1:0
+ if(o.i===0&&h.edge&&h.dist>195)tear()
+ if(o.i===1&&distance(d,p)<108){markPaw(false);G.contact=false;atHome(o);return}
+ if(o.i===0)for(let j=0;j<5;j++){let [x,y,r]=G.device[j];if(hypot(p.x-x,p.y-y)<r*.91){place(d,p.x,p.y);touch(d,j);if(j===0){toss(d,755,231,192);return}if(j===4)return}}
+ if(o.i===0&&distance(p,{x:1155,y:275})<123){oven();return}
+ if(o.i===5&&distance(p,d)<126){smashEgg(d.x,d.y);return}
+ if(o.i===0&&p.y>644){drop(d);return}
+ if(o.i===8&&distance(p,G.objects[1])<150)wake(0)
+ if(q&&hypot(h.vx,h.vy)>273){G.throwing=o.i;toss(o,clamp(h.vx,-1760,1760),clamp(h.vy,-1200,1200),o.i===5?210:287);fx(2,1.2)}
+ else{o.vx=o.vy=0}
+ if(o.i===5&&o.z===0)smashEgg(o.x,o.y)
+}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{holds.delete(e.pointerId);drag=null}
+canvas.oncontextmenu=e=>e.preventDefault()
+window.onkeydown=e=>{
+ let k=e.key.toLowerCase();keys[k]=true
+ if(e.repeat||movie)return
+ if(k==='escape'){if(panel==='確認')cancelChoice();else if(panel==='烘焙商店')closeStore();else if(panel)closePanel();else if(['play','bake'].includes(mode))open('pause');else if(mode==='replay')mode='result';return}
+ if(panel)return
+ if(k===' '){e.preventDefault();if(mode==='bake')finish();else if(mode==='play'&&!G.lab)oven()}
+ if(style===3&&mode==='play'&&!G.p2){if(k==='q')prank(1);if(k==='r'){let o=G.objects[4];for(let a of G.objects)if(a!==o&&distance(o,a)<153){for(let [j,h] of holds)if(h.o===a)holds.delete(j);toss(a,640,-522,262)}fx(2)}}
+ if(style===3&&k==='e'&&mode==='play'&&!G.p2)accept()
+ if(style===3&&k==='f'&&mode==='result')taste()
+}
+window.onkeyup=e=>keys[e.key.toLowerCase()]=false
+document.onvisibilitychange=()=>{if(document.hidden){if(used()&&inFlight(mode)&&!demoReaction)save();if(!panel&&(mode==='play'||mode==='bake'))open('pause');track.pause();ac?.suspend()}else if(panel!=='pause'){ac?.resume();music()}}
+function boot(){
+ Promise.all(['bakery','cast','props','s0','s1','s2','s3','breads','sad2','sad3','yay2','yay3','goods','close'].map(async k=>{let im=new Image();im.src=sources[k];await im.decode();art[k]=im})).then(()=>{document.getElementById('loading').remove();draw();requestAnimationFrame(frame)}).catch(()=>document.getElementById('loading').textContent='請用新版 Chrome 或 Edge 開啟完整檔案。')
+}
+let initialSave=readSlot(-1);S=initialSave?.shop||startData()
+if(initialSave?.run&&[0,3].includes(initialSave.run.style)&&inFlight(initialSave.run.mode)&&!S.closed)S.pending=initialSave.run
+window.onpagehide=()=>{if(used()&&inFlight(mode)&&!demoReaction)save()}
+initialSave=null;settings=S.settings||settings;muted=!!S.muted
+boot()
+
+})();</script></body></html>
